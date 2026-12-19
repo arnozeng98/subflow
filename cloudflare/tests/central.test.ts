@@ -49,6 +49,7 @@ test("central HTTP and real D1 transactions: enrollment, shared quota, retries, 
 	assert.ok(script);
 	const adminToken = "a".repeat(64);
 	let vendorFails = false;
+	let vendorForbidden = false;
 	let vendorCalls = 0;
 	const vendorRequests: { url: string; method: string; hasKey: boolean; veid: string | null }[] = [];
 	const mf = new Miniflare(convertV4MiniflareOptions({
@@ -58,6 +59,7 @@ test("central HTTP and real D1 transactions: enrollment, shared quota, retries, 
 			const parameters = new URLSearchParams(await request.text());
 			vendorRequests.push({ url: request.url, method: request.method, hasKey: parameters.has("api_key"), veid: parameters.get("veid") });
 			vendorCalls++;
+			if (vendorForbidden) return new LocalResponse("super-secret-provider-key", { status: 403 });
 			return new LocalResponse(JSON.stringify(vendorFails ? { error: 1, message: "super-secret-provider-key" } : {
 				error: 0, plan_monthly_data: 1000, data_counter: 250, monthly_data_multiplier: 2,
 				data_next_reset: Math.floor(Date.now() / 1000) + 86400,
@@ -170,8 +172,7 @@ test("central HTTP and real D1 transactions: enrollment, shared quota, retries, 
 	assert.ok(encrypted?.vendor_secret && !encrypted.vendor_secret.includes("super-secret-provider-key"));
 	assert.equal((await request(String(adminSub.subscription_path))).status, 200, "missing vendor data does not block nodes");
 	await admin("servers/" + b.id + "/vendor", "PUT", { veid: "456", api_key: "second-test-provider-key" });
-	await admin("servers/" + a.id + "/collect", "POST", {});
-	await admin("servers/" + b.id + "/collect", "POST", {});
+	assert.equal((await request(`/admin/servers/${a.id}/collect`, "POST", {}, adminHeaders)).status, 429);
 	assert.equal(vendorCalls, 2);
 	assert.deepEqual(vendorRequests, [
 		{ url: "https://api.64clouds.com/v1/getServiceInfo", method: "POST", hasKey: true, veid: "123" },
@@ -213,6 +214,17 @@ test("central HTTP and real D1 transactions: enrollment, shared quota, retries, 
 	assert.equal((await postTraffic({ ...report, veid: "456" })).status, 409);
 	assert.equal((await postTraffic({ ...report, data_next_reset: 1 })).status, 400);
 	assert.equal((await postTraffic(report)).status, 200);
+	await admin(`servers/${a.id}/vendor`, "PUT", { veid: "123", local: true });
+	vendorForbidden = true;
+	const rejected = await request(`/admin/servers/${a.id}/vendor`, "PUT", { veid: "123", api_key: "new-test-key" }, adminHeaders);
+	assert.equal(rejected.status, 502);
+	const rejection = await rejected.text();
+	assert.match(rejection, /403.*节点本机上报/);
+	assert.doesNotMatch(rejection, /super-secret|new-test-key/);
+	const vendorState = await db.prepare("SELECT vendor_secret,vendor_used,vendor_error FROM servers WHERE id=?").bind(a.id).first();
+	assert.deepEqual(vendorState, { vendor_secret: null, vendor_used: 600, vendor_error: null });
+	const saves = await db.prepare("SELECT COUNT(*) AS n FROM audit WHERE action='server.vendor' AND target=?").bind(a.id).first();
+	assert.deepEqual(saves, { n: 2 }, "only the successful cloud and local changes are recorded");
 	assert.equal((await request(String(adminSub.subscription_path))).headers.get("subscription-userinfo"), "upload=0; download=1100; total=4000");
 	assert.equal((await postTraffic({ veid: "123", failed: true })).status, 200);
 	assert.equal((await request(String(adminSub.subscription_path))).headers.get("subscription-userinfo"), null);

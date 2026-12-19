@@ -1,5 +1,5 @@
 import { isRecord } from "../functions/_lib/types.js";
-import { collectServer, vendorSummary } from "./bandwagon.js";
+import { collectServer, fetchTraffic, vendorSummary } from "./bandwagon.js";
 import { body, encrypt, hash, randomToken } from "./security.js";
 import { HTTPError, integer, json, text, username } from "./types.js";
 import type { CentralEnv, ServerRow } from "./types.js";
@@ -105,13 +105,19 @@ export async function admin(request: Request, env: CentralEnv, path: string[], n
 			if (value.local === true && (!server.agent_hash || value.api_key)) {
 				throw new HTTPError(400, "节点采集仅适用于已注册服务器，密钥应保存在节点本机。");
 			}
-			const secret = value.local === true ? null : await encrypt(text(value.api_key, "API key", 512), env.CREDENTIAL_KEY, id);
-			await env.DB.batch([
-				env.DB.prepare(`UPDATE servers SET veid=?,vendor_secret=?,vendor_updated=NULL,vendor_total=NULL,
-					vendor_used=NULL,vendor_reset=NULL,vendor_multiplier=NULL,vendor_error=NULL WHERE id=? AND retired=0`)
-					.bind(veid, secret, id),
-				audit(env, "server.vendor", id, now),
+			if (value.local === true && server.veid === veid && server.vendor_secret === null) return json({ ok: true });
+			const key = value.local === true ? null : text(value.api_key, "API key", 512);
+			const traffic = key ? await fetchTraffic(veid, key, now) : null;
+			const secret = key ? await encrypt(key, env.CREDENTIAL_KEY, id) : null;
+			const [saved] = await env.DB.batch([
+				env.DB.prepare(`UPDATE servers SET veid=?,vendor_secret=?,vendor_updated=?,vendor_total=?,
+					vendor_used=?,vendor_reset=?,vendor_multiplier=?,vendor_error=NULL
+					WHERE id=? AND retired=0 AND veid IS ? AND vendor_secret IS ?`)
+					.bind(veid, secret, traffic ? now : null, traffic?.total ?? null, traffic?.used ?? null,
+						traffic?.reset ?? null, traffic?.multiplier ?? null, id, server.veid, server.vendor_secret),
+				env.DB.prepare("INSERT INTO audit(action,target,created_at) SELECT 'server.vendor',?,? WHERE changes()=1").bind(id, now),
 			]);
+			if (!saved?.meta.changes) throw new HTTPError(409, "服务器配置已变更，请刷新后重试。");
 			return json({ ok: true });
 		}
 		if (path[2] === "collect" && request.method === "POST") {

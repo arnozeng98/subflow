@@ -42,8 +42,13 @@ export function parseTraffic(value: unknown): VendorTraffic {
 	return { total, used, reset, multiplier };
 }
 
-async function saveTraffic(env: CentralEnv, server: ServerRow, traffic: VendorTraffic, now: number) {
+function currentTraffic(value: unknown, now: number) {
+	const traffic = parseTraffic(value);
 	if (traffic.reset <= now) throw new VendorError("KiwiVM 返回的账期已过期，请稍后重新采集。");
+	return traffic;
+}
+
+async function saveTraffic(env: CentralEnv, server: ServerRow, traffic: VendorTraffic, now: number) {
 	return env.DB.prepare(`UPDATE servers SET vendor_total=?,vendor_used=?,vendor_reset=?,
 		vendor_multiplier=?,vendor_updated=?,vendor_error=NULL
 		WHERE id=? AND retired=0 AND veid=? AND vendor_secret IS ?`)
@@ -65,7 +70,7 @@ export async function reportTraffic(request: Request, env: CentralEnv, now: numb
 		return json({ ok: true });
 	}
 	try {
-		const result = await saveTraffic(env, server, parseTraffic(data), now);
+		const result = await saveTraffic(env, server, currentTraffic(data, now), now);
 		if (!result.meta.changes) throw new HTTPError(409, "服务器配置已变更。");
 	} catch (error) {
 		if (error instanceof VendorError) throw new HTTPError(400, error.message);
@@ -74,38 +79,44 @@ export async function reportTraffic(request: Request, env: CentralEnv, now: numb
 	return json({ ok: true });
 }
 
+export async function fetchTraffic(veid: string, apiKey: string, now: number): Promise<VendorTraffic> {
+	try {
+		const response = await fetch("https://api.64clouds.com/v1/getServiceInfo", {
+			method: "POST",
+			headers: { "user-agent": "Subflow/1.0 (KiwiVM traffic monitor)", accept: "application/json, text/plain" },
+			body: new URLSearchParams({ veid, api_key: apiKey }),
+			redirect: "manual",
+			signal: AbortSignal.timeout(15000),
+		});
+		if (response.status === 403) throw new VendorError("KiwiVM HTTP 403：云端请求被拒绝。请检查 API 访问限制，或在服务器配置采集定时器后选择「由节点本机上报」。");
+		if (!response.ok) throw new VendorError(`KiwiVM HTTP ${response.status}; check provider availability and API access restrictions`);
+		const raw = await response.text();
+		if (raw.length > 256 * 1024) throw new VendorError("KiwiVM response too large");
+		let value: unknown;
+		try { value = JSON.parse(raw); }
+		catch { throw new VendorError("KiwiVM returned invalid JSON; provider may be unavailable or blocking the request"); }
+		return currentTraffic(value, now);
+	} catch (error) {
+		// Transport exceptions may contain the original request. Only expose safe messages.
+		throw new HTTPError(502, error instanceof VendorError ? error.message : "KiwiVM 请求失败或超时，请稍后重试。");
+	}
+}
+
 export async function collectServer(env: CentralEnv, server: ServerRow, now: number): Promise<void> {
 	if (!server.veid || !server.vendor_secret) return;
 	let phase = "credential";
 	try {
 		const apiKey = await decrypt(server.vendor_secret, env.CREDENTIAL_KEY, server.id);
 		phase = "request";
-		const response = await fetch("https://api.64clouds.com/v1/getServiceInfo", {
-			method: "POST",
-			headers: { "user-agent": "Subflow/1.0 (KiwiVM traffic monitor)", accept: "application/json, text/plain" },
-			body: new URLSearchParams({ veid: server.veid, api_key: apiKey }),
-			redirect: "manual",
-			signal: AbortSignal.timeout(15000),
-		});
-		if (response.status === 403) throw new VendorError("KiwiVM HTTP 403：供应商拒绝请求，请核对 API 访问限制和采集端出口。");
-		if (!response.ok) throw new VendorError(`KiwiVM HTTP ${response.status}; check provider availability and API access restrictions`);
-		phase = "decode";
-		const raw = await response.text();
-		if (raw.length > 256 * 1024) throw new VendorError("KiwiVM response too large");
-		let value: unknown;
-		try { value = JSON.parse(raw); }
-		catch { throw new VendorError("KiwiVM returned invalid JSON; provider may be unavailable or blocking the request"); }
-		const traffic = parseTraffic(value);
+		const traffic = await fetchTraffic(server.veid, apiKey, now);
 		phase = "persistence";
 		await saveTraffic(env, server, traffic, now);
 	} catch (error) {
 		// Provider bodies and transport URLs can contain credentials; never persist them.
 		console.error("Bandwagon collection failed", { server: server.id, phase, errorType: error instanceof Error ? error.name : "unknown" });
-		const detail = error instanceof VendorError ? error.message : phase === "credential" ?
+		const detail = error instanceof HTTPError ? error.message : phase === "credential" ?
 			"KiwiVM credential decryption failed; verify the central encryption key and save the API key again" :
-			phase === "request" ? "KiwiVM request failed or timed out; check provider availability" :
-			phase === "persistence" ? "KiwiVM statistics could not be saved; retry collection" :
-			"KiwiVM response could not be read; retry collection";
+			"KiwiVM statistics could not be saved; retry collection";
 		await env.DB.prepare("UPDATE servers SET vendor_error=? WHERE id=? AND vendor_secret=?")
 			.bind(detail, server.id, server.vendor_secret).run();
 	}

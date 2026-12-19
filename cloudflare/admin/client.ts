@@ -450,7 +450,7 @@ const localMode = field("vendor-local");
 function updateVendorMode() {
 	field("vendor-key").value = "";
 	field("vendor-key").disabled = ui("vendor-key-box").hidden = localMode.checked;
-	button("vendor-save").textContent = localMode.checked ? "保存并等待节点上报" : "加密保存并立即采集";
+	button("vendor-save").textContent = localMode.checked ? "保存节点配置" : "验证并保存";
 }
 function selectVendor() {
 	const server = data?.servers.find(s => s.id === vendorServer.value);
@@ -498,9 +498,8 @@ element("vendor", HTMLFormElement).addEventListener("submit", event => {
 		await api(`servers/${server}/vendor`, "PUT", { veid: values.get("veid"), local, api_key: values.get("api_key") });
 		await vendorModal.hide();
 		form.reset();
-		if (local) { await refresh(); notify("已切换为节点上报"); return; }
-		try { await api(`servers/${server}/collect`, "POST", {}); }
-		finally { await refresh(); }
+		await refresh();
+		notify(local ? "已启用节点上报" : "已保存并更新套餐用量");
 	});
 });
 userForm.addEventListener("submit", event => {

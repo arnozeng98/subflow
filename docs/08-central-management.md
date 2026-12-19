@@ -178,7 +178,10 @@ the provider multiplier, preserves the multiplier/reset time, and rejects
 missing, negative or unsafe values. This follows the available mirrored KiwiVM
 field descriptions. Check the multiplier against the KiwiVM panel for your plan.
 
-Saving credentials in the UI immediately attempts collection and displays a safe
+Cloud credentials are verified before replacing the current configuration. A
+failed verification (including HTTP 403) leaves the previous mode, credential
+and counters unchanged. Re-saving the same local VEID keeps its report.
+The UI displays a safe
 diagnostic on failure (provider error code, HTTP status, invalid response fields,
 decryption failure, or request failure). Provider messages and keys are never
 included in these diagnostics. Cron collects every ten minutes; a manual refresh is available. Failure preserves

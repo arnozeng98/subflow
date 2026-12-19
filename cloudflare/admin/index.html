@@ -414,6 +414,7 @@
             <span class="form-check-description">仅在节点已安装采集定时器时使用。保存后将移除云端密钥，等待节点上报。</span>
           </label>
           <div id="vendor-key-box">
+            <p class="text-secondary small">由 Cloudflare 发起验证，成功后才会保存。若返回 403，原配置和用量不会改变。</p>
             <label class="form-label" for="vendor-key">KiwiVM API Key</label>
             <div class="input-group input-group-flat">
               <input id="vendor-key" class="form-control" name="api_key" type="password" required autocomplete="off" placeholder="输入新的 API Key">
@@ -427,7 +428,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-link link-secondary me-auto" data-bs-dismiss="modal">取消</button>
-          <button type="submit" class="btn btn-primary" id="vendor-save">加密保存并立即采集</button>
+          <button type="submit" class="btn btn-primary" id="vendor-save">验证并保存</button>
         </div>
       </form>
     </div>
