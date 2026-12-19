@@ -36,6 +36,7 @@ be handled separately; do not advertise history rewriting as erasing all copies.
 | Go runtime | [golang/go](https://github.com/golang/go) | BSD-style; license included in app archive |
 | flock | [gofrs/flock](https://github.com/gofrs/flock) | BSD-3-Clause; module license included |
 | x/sys | [golang/sys](https://github.com/golang/sys) | BSD-3-Clause; module license included |
+| Bootstrap | [twbs/bootstrap](https://github.com/twbs/bootstrap) | MIT; license included in bundled admin CSS |
 
 The application archive contains its Go source, dependency manifests, license
 texts and gateway source. Kernel releases must include the corresponding

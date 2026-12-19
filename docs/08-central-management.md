@@ -19,6 +19,11 @@ Its accounting identity and historical reservations remain for safety; they are
 not reassigned. Stop the VPS service before retiring it, because an offline node
 cannot receive instant revocation. Rejoining requires a new server identity.
 
+The management page provides a responsive overview, server and user forms, and
+recent operations. It follows the device's light or dark appearance. Its
+Bootstrap styles are bundled locally; the browser does not need a third-party
+CDN to render the interface.
+
 ## Domain preparation
 
 1. Add the existing domain to Cloudflare and finish nameserver delegation at the

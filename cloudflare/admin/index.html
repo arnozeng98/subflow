@@ -9,42 +9,88 @@
   <script type="module" src="/admin.js"></script>
 </head>
 <body>
-  <header><h1>Subflow 中央管理</h1><p>多服务器 · 全局用户配额 · Bandwagon 套餐统计</p></header>
-  <main>
-    <form id="login"><label>管理员密钥 <input name="token" type="password" required minlength="32" autocomplete="off"></label><button>登录</button></form>
-    <p id="message" role="status" aria-live="polite"></p>
-    <section id="dashboard" hidden>
-      <nav><button id="refresh">刷新</button><button id="logout">退出</button></nav>
-      <p id="summary"></p><p id="freshness"></p>
-      <details><summary>一次性凭据输出（关闭页面后不保存）</summary><textarea id="secret" readonly rows="4" aria-label="一次性凭据"></textarea></details>
-      <h2>服务器</h2>
-      <p>离线或失败不会显示为零用量。暂停服务器会停止中央授权，节点应用后生效。各服务器账期可能不同。</p>
-      <div class="scroll"><table><thead><tr><th>名称 / ID</th><th>状态</th><th>配置</th><th>套餐已用 / 剩余</th><th>下次重置 / 采集</th><th>操作</th></tr></thead><tbody id="servers"></tbody></table></div>
-      <form id="server-create"><label>服务器名称 <input name="name" required maxlength="80"></label><button>创建并获取注册凭证</button></form>
-      <details><summary>Bandwagon API 配置</summary>
-        <form id="vendor">
-          <label>服务器 <select name="server" id="vendor-server" required></select></label>
-          <label>VEID <input name="veid" required inputmode="numeric" pattern="[0-9]+"></label>
-          <label>KiwiVM API Key <input name="api_key" type="password" required autocomplete="off"></label>
-          <button>加密保存并采集</button>
-          <p>API 为可选配置，不影响订阅节点。保存后立即验证并采集；失败原因显示在服务器列表中。</p>
-        </form>
-      </details>
-      <h2>用户</h2>
-      <p>普通用户配额跨服务器共享。admin 无个人计量，套餐统计完整时订阅显示汇总，未配置 API 或采集异常时仍可订阅节点。停用和权限变更在节点同步后生效。</p>
-      <div class="scroll"><table><thead><tr><th>用户</th><th>状态 / 账期</th><th>已用 / 剩余</th><th>已占用额度（含待消费）</th><th>到期</th><th>操作</th></tr></thead><tbody id="users"></tbody></table></div>
-      <form id="user-edit">
-        <h3 id="user-heading">创建用户</h3>
-        <label>用户名 <input name="username" required pattern="[A-Za-z0-9_\-]{1,64}" maxlength="64"></label>
-        <label>总配额 GiB <input name="quota" type="number" min="0" step="0.01" value="100" required></label>
-        <label><input name="enabled" type="checkbox" checked>启用</label>
-        <label>到期日期（上海时间零点，空为永久）<input name="expires" type="date"></label>
-        <label>每月重置日（0=手动，1–31，32=月末）<input name="reset_day" type="number" min="0" max="32" value="0" required></label>
-        <fieldset><legend>服务器 / 节点授权（按 Ctrl 或 Command 多选）</legend><div id="permissions"></div></fieldset>
-        <button>保存用户</button><button type="button" id="new-user">切换为创建</button>
+  <header class="topbar">
+    <div class="container-xxl topbar-inner">
+      <a class="brand" href="#overview" aria-label="Subflow 中央管理">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><strong>Subflow</strong><small>CONTROL CENTER</small></span>
+      </a>
+      <nav id="section-nav" class="section-nav" aria-label="页面导航" hidden>
+        <a href="#overview">总览</a><a href="#server-section">服务器</a><a href="#user-section">用户</a><a href="#audit-section">操作记录</a>
+      </nav>
+      <span class="topbar-caption">中央管理平台</span>
+    </div>
+  </header>
+  <main class="container-xxl page">
+    <p id="message" class="notice" role="status" aria-live="polite" hidden></p>
+    <div class="login-layout" id="login-layout">
+      <div class="login-intro">
+        <span class="eyebrow">SUBFLOW CONTROL CENTER</span>
+        <h1>一处管理，<br>掌握全局。</h1>
+        <p>统一管理服务器、用户授权和流量配额，让每一次连接都清晰可见。</p>
+        <div class="intro-pills"><span>多服务器</span><span>全局配额</span><span>节点授权</span></div>
+      </div>
+      <form id="login" class="card panel login-card">
+        <div class="card-body">
+          <span class="eyebrow">WELCOME BACK</span>
+          <h2>登录管理平台</h2>
+          <p class="text-secondary">请输入管理员密钥以继续。密钥仅保存在当前页面内存中。</p>
+          <label for="login-token" class="form-label">管理员密钥</label>
+          <input id="login-token" class="form-control form-control-lg" name="token" type="password" required minlength="32" autocomplete="off" placeholder="输入管理员密钥">
+          <button class="btn btn-primary btn-lg w-100 mt-4">安全登录</button>
+        </div>
       </form>
-      <h2>最近操作</h2><ul id="audit"></ul>
+    </div>
+    <section id="dashboard" hidden>
+      <div id="overview" class="page-heading">
+        <div><span class="eyebrow">OVERVIEW</span><h1>运行总览</h1><p>集中查看基础设施和用户配额状态。</p></div>
+        <div class="heading-actions"><button type="button" class="btn btn-outline-secondary" id="logout">退出登录</button><button type="button" class="btn btn-primary" id="refresh">刷新数据</button></div>
+      </div>
+      <div class="row g-3 metrics">
+        <div class="col-sm-6 col-xl-3"><div class="card metric-card"><div class="card-body"><span class="metric-label">套餐已用</span><strong id="summary-used">—</strong><span class="metric-note">已采集服务器套餐</span></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card metric-card"><div class="card-body"><span class="metric-label">套餐剩余</span><strong id="summary-remaining">—</strong><span class="metric-note">以供应商采集数据为准</span></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card metric-card"><div class="card-body"><span class="metric-label">服务器</span><strong id="server-count">—</strong><span class="metric-note">当前管理的服务器</span></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card metric-card"><div class="card-body"><span class="metric-label">用户</span><strong id="user-count">—</strong><span class="metric-note">包含管理员账号</span></div></div></div>
+      </div>
+      <div class="overview-meta"><p id="summary"></p><p id="freshness"></p></div>
+      <details class="card panel secret-panel">
+        <summary>一次性凭据输出 <span>关闭页面后不保存</span></summary>
+        <div class="details-body"><textarea class="form-control font-monospace" id="secret" readonly rows="4" aria-label="一次性凭据"></textarea></div>
+      </details>
+
+      <section id="server-section" class="content-section">
+        <div class="section-heading"><div><span class="eyebrow">INFRASTRUCTURE</span><h2>服务器</h2><p>离线或采集失败不会显示为零用量。暂停将在节点同步后生效；各服务器账期可能不同。</p></div><a class="btn btn-outline-primary" href="#server-create">添加服务器</a></div>
+        <div class="card panel table-panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>名称 / ID</th><th>状态</th><th>配置版本 / 最近同步</th><th>套餐已用 / 剩余</th><th>下次重置 / 采集</th><th>操作</th></tr></thead><tbody id="servers"></tbody></table></div></div>
+        <div class="row g-3 mt-1">
+          <div class="col-lg-5"><form id="server-create" class="card panel form-panel h-100"><div class="card-body"><h3>添加服务器</h3><p class="text-secondary">创建后获取一次性注册凭证。</p><label class="form-label" for="server-name">服务器名称</label><input id="server-name" class="form-control" name="name" required maxlength="80" placeholder="例如：香港节点"><button class="btn btn-primary mt-3">创建并获取注册凭证</button></div></form></div>
+          <div class="col-lg-7"><details class="card panel form-panel h-100"><summary>Bandwagon API 配置 <span>可选</span></summary><div class="details-body"><form id="vendor"><p class="text-secondary">保存后立即验证并采集；失败原因显示在服务器列表中，不影响订阅节点。</p><div class="row g-3"><div class="col-md-4"><label class="form-label" for="vendor-server">服务器</label><select class="form-select" name="server" id="vendor-server" required></select></div><div class="col-md-4"><label class="form-label" for="vendor-veid">VEID</label><input id="vendor-veid" class="form-control" name="veid" required inputmode="numeric" pattern="[0-9]+"></div><div class="col-md-4"><label class="form-label" for="vendor-key">KiwiVM API Key</label><input id="vendor-key" class="form-control" name="api_key" type="password" required autocomplete="off"></div></div><button class="btn btn-primary mt-3">加密保存并采集</button></form></div></details></div>
+        </div>
+      </section>
+
+      <section id="user-section" class="content-section">
+        <div class="section-heading"><div><span class="eyebrow">ACCESS &amp; QUOTA</span><h2>用户</h2><p>普通用户配额跨服务器共享；admin 无个人计量。停用和授权变更将在节点同步后生效。</p></div><a class="btn btn-outline-primary" href="#user-edit">管理用户</a></div>
+        <div class="card panel table-panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>用户</th><th>状态 / 账期</th><th>已用 / 剩余</th><th>已占用额度（含待消费）</th><th>到期</th><th>操作</th></tr></thead><tbody id="users"></tbody></table></div></div>
+        <form id="user-edit" class="card panel form-panel mt-3">
+          <div class="card-body">
+            <div class="form-heading"><div><h3 id="user-heading">创建用户</h3><p class="text-secondary">设置配额、有效期及服务器节点授权。</p></div><button class="btn btn-outline-secondary" type="button" id="new-user">切换为创建</button></div>
+            <div class="row g-3">
+              <div class="col-md-4"><label class="form-label" for="user-name">用户名</label><input id="user-name" class="form-control" name="username" required pattern="[A-Za-z0-9_\-]{1,64}" maxlength="64"></div>
+              <div class="col-md-4"><label class="form-label" for="user-quota">总配额 GiB</label><input id="user-quota" class="form-control" name="quota" type="number" min="0" step="0.01" value="100" required></div>
+              <div class="col-md-4"><label class="form-label" for="user-expires">到期日期 <span class="text-secondary">（上海时间零点，空为永久）</span></label><input id="user-expires" class="form-control" name="expires" type="date"></div>
+              <div class="col-md-4"><label class="form-label" for="user-reset">每月重置日 <span class="text-secondary">（0=手动，1–31，32=月末）</span></label><input id="user-reset" class="form-control" name="reset_day" type="number" min="0" max="32" value="0" required></div>
+              <div class="col-md-4 d-flex align-items-end"><div class="form-check form-switch mb-2"><input id="user-enabled" class="form-check-input" name="enabled" type="checkbox" checked><label class="form-check-label" for="user-enabled">启用用户</label></div></div>
+            </div>
+            <fieldset class="permissions"><legend>服务器 / 节点授权</legend><p class="text-secondary">按住 Ctrl 或 Command 可多选；未选择的服务器不授权。</p><div id="permissions" class="permission-grid"></div></fieldset>
+            <button class="btn btn-primary">保存用户</button>
+          </div>
+        </form>
+      </section>
+      <section id="audit-section" class="content-section">
+        <div class="section-heading"><div><span class="eyebrow">ACTIVITY</span><h2>最近操作</h2><p>最近的管理操作记录。</p></div></div>
+        <div class="card panel"><ul id="audit" class="audit-list"></ul></div>
+      </section>
     </section>
+    <footer>Subflow <span>·</span> 中央管理平台</footer>
   </main>
 </body>
 </html>

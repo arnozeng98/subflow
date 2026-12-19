@@ -37,7 +37,7 @@ export default {
 				response.headers.set("cache-control", "no-store");
 				response.headers.set("referrer-policy", "no-referrer");
 				response.headers.set("x-content-type-options", "nosniff");
-				response.headers.set("content-security-policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+				response.headers.set("content-security-policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
 				return response;
 			}
 			return new Response("Not Found", { status: 404, headers: { "cache-control": "no-store" } });

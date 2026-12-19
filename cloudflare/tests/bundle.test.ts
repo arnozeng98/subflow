@@ -28,6 +28,17 @@ test("Pages entry bundles into a self-contained browser ESM worker", async () =>
 	assert.ok(Object.values(result.metafile.outputs).every((entry) => entry.imports.length === 0));
 });
 
+test("admin CSS bundles Bootstrap without a remote stylesheet dependency", async () => {
+	const result = await build({
+		entryPoints: [fileURLToPath(new URL("../admin/admin.css", import.meta.url))],
+		bundle: true, write: false, metafile: true,
+	});
+	assert.match(result.outputFiles[0]?.text || "", /\.form-control\s*\{/);
+	assert.match(result.outputFiles[0]?.text || "", /\.table-responsive\s*\{/);
+	assert.ok(Object.values(result.metafile.outputs).every((entry) =>
+		entry.imports.every((item) => item.kind === "url-token" && item.path.startsWith("data:"))));
+});
+
 const ctx: Pick<ExecutionContext, "waitUntil" | "passThroughOnException"> = {
 	waitUntil: () => {},
 	passThroughOnException: () => {},
@@ -68,6 +79,7 @@ test("central Pages routing forwards agents and subscriptions, disables username
 		assert.equal(ui.headers.get("location"), null);
 		assert.equal(ui.headers.get("cache-control"), "no-store");
 		assert.match(ui.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
+		assert.match(ui.headers.get("content-security-policy") || "", /img-src data:/);
 		assert.equal(await ui.text(), "<html>test UI</html>");
 	}
 });

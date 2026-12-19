@@ -1,4 +1,4 @@
-import { copyFile, mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath, URL } from "node:url";
 import { join } from "node:path";
 import { build } from "esbuild";
@@ -28,8 +28,13 @@ await build({
 	entryPoints: [fileURLToPath(new URL("./admin/client.ts", import.meta.url))],
 	outfile: join(outdir, "admin.js"), bundle: true, format: "esm", platform: "browser", target: "es2022",
 });
+const bootstrapLicense = await readFile(new URL("../node_modules/bootstrap/LICENSE", import.meta.url), "utf8");
+await build({
+	entryPoints: [fileURLToPath(new URL("./admin/admin.css", import.meta.url))],
+	outfile: join(outdir, "admin.css"), bundle: true,
+	footer: { css: `/*\n${bootstrapLicense}\n*/` },
+});
 await copyFile(new URL("./admin/index.html", import.meta.url), join(outdir, "index.html"));
-await copyFile(new URL("./admin/admin.css", import.meta.url), join(outdir, "admin.css"));
 await mkdir(join(outdir, "profiles"), { recursive: true });
 await copyFile(new URL("./profiles/shadowrocket.conf", import.meta.url), join(outdir, "profiles", "shadowrocket.conf"));
 console.log("Built cloudflare/dist/_worker.js (Cloudflare Pages advanced mode)");
