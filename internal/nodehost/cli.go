@@ -426,7 +426,9 @@ func (h *host) protocolCLI(ctx context.Context, args []string) error {
 						if text(object(in["transport"])["type"]) != "ws" || !strings.HasPrefix(*path, "/") {
 							return errors.New("invalid WS path")
 						}
-						object(in["transport"])["path"] = *path
+						for key, value := range webSocketTransport(*path) {
+							object(in["transport"])[key] = value
+						}
 					}
 					if *server != "" {
 						tls := object(in["tls"])

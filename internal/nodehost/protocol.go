@@ -20,6 +20,10 @@ import (
 
 var Protocols = []string{"vless-reality", "vless-ws", "vmess-ws", "anytls", "trojan", "tuic", "shadowsocks", "socks"}
 
+func webSocketTransport(path string) Object {
+	return Object{"type": "ws", "path": path, "max_early_data": 2048, "early_data_header_name": "Sec-WebSocket-Protocol"}
+}
+
 func randomHex(n int) (string, error) {
 	b := make([]byte, n)
 	if _, e := rand.Read(b); e != nil {
@@ -112,7 +116,7 @@ func (h *host) addProtocol(protocol, tag string, port int, server, path string) 
 		if !strings.HasPrefix(path, "/") {
 			return errors.New("WebSocket path must start with /")
 		}
-		in["transport"] = Object{"type": "ws", "path": path}
+		in["transport"] = webSocketTransport(path)
 	case "anytls", "trojan", "tuic":
 		in["type"] = protocol
 		meta.TLSMode = "self-signed"

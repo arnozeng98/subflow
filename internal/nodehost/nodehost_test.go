@@ -147,6 +147,40 @@ func TestSOCKSDisabledNeverAnonymous(t *testing.T) {
 	}
 }
 
+func TestWebSocketEarlyDataMatchesSubscriptions(t *testing.T) {
+	for _, protocol := range []string{"vless-ws", "vmess-ws"} {
+		t.Run(protocol, func(t *testing.T) {
+			h := testHost(t)
+			ordinary(h, "alice")
+			addNode(t, h, protocol, "edge", 8080)
+			in := object(list(h.config["inbounds"])[0])
+			transport := object(in["transport"])
+			if number(transport["max_early_data"]) != 2048 || text(transport["early_data_header_name"]) != "Sec-WebSocket-Protocol" {
+				t.Fatal("WS inbound does not accept subscription early data")
+			}
+			before := clone(h.db.Users["alice"].Credentials)
+			delete(transport, "max_early_data")
+			delete(transport, "early_data_header_name")
+			transport["headers"] = Object{"X-Test": "preserved"}
+			h.central.ServerID = "managed-server"
+			saveHost(t, h)
+			if err := h.run(context.Background(), []string{"protocol", "update", "--tag", "edge", "--path", "/updated"}); err != nil {
+				t.Fatal(err)
+			}
+			transport = object(object(list(h.config["inbounds"])[0])["transport"])
+			if text(transport["path"]) != "/updated" || number(transport["max_early_data"]) != 2048 || text(transport["early_data_header_name"]) != "Sec-WebSocket-Protocol" {
+				t.Fatal("legacy WS path update did not enable subscription early data")
+			}
+			if text(object(transport["headers"])["X-Test"]) != "preserved" {
+				t.Fatal("unrelated transport settings changed")
+			}
+			if !reflect.DeepEqual(before, h.db.Users["alice"].Credentials) {
+				t.Fatal("WS upgrade rotated user credentials")
+			}
+		})
+	}
+}
+
 func TestExportWhitelist(t *testing.T) {
 	h := testHost(t)
 	ordinary(h, "alice")

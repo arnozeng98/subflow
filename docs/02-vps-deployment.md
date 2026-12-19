@@ -137,6 +137,22 @@ when every authenticated request would be rejected.
 
 ## Public access
 
+### WebSocket CDN compatibility
+
+The `vless-ws` and `vmess-ws` inbounds accept 2048 bytes of WebSocket early data
+through `Sec-WebSocket-Protocol`, matching the generated client subscriptions.
+For an inbound created by an older manager, use an updated application and
+reapply its existing path to enable these settings without rotating credentials:
+
+```bash
+subflow protocol update --tag your-ws-tag --path /your-existing-path
+```
+
+Updating a WebSocket path also applies these early-data defaults. The CDN must
+forward WebSocket upgrade requests and their `Sec-WebSocket-Protocol` header.
+CDN TLS terminates at the edge; keep an unencrypted local Tunnel origin restricted
+to loopback access.
+
 Keep the API bound to `127.0.0.1`. Use `sf deploy` to provision Cloudflare
 Pages and a Tunnel, or follow [manual deployment](03-cloudflare-deployment.md).
 The Tunnel connects outbound and does not consume the sing-box listener on
