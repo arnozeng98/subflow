@@ -30,4 +30,6 @@ await build({
 });
 await copyFile(new URL("./admin/index.html", import.meta.url), join(outdir, "index.html"));
 await copyFile(new URL("./admin/admin.css", import.meta.url), join(outdir, "admin.css"));
+await mkdir(join(outdir, "profiles"), { recursive: true });
+await copyFile(new URL("./profiles/shadowrocket.conf", import.meta.url), join(outdir, "profiles", "shadowrocket.conf"));
 console.log("Built cloudflare/dist/_worker.js (Cloudflare Pages advanced mode)");

@@ -1,23 +1,26 @@
 # 05 · Templates & rules
 
-Generated configurations are **complete** and stay **current** because their
-rules are referenced from official, continuously-maintained sources using each
-client's native remote-rule mechanism. subflow does not re-host rule data.
+Generated configurations reference community rule sources using each client's
+native remote-rule mechanism. subflow does not re-host rule data. Availability
+and freshness depend on the upstream, CDN and client.
 
-## Official sources
+## Rule sources
 
 | Format | Groups / skeleton | Rules referenced from |
 | --- | --- | --- |
 | Clash / Mihomo | ACL4SSR-style proxy groups | [Loyalsoldier/clash-rules](https://github.com/Loyalsoldier/clash-rules) `rule-providers` |
 | sing-box | official route/dns layout | [SagerNet/sing-geosite](https://github.com/SagerNet/sing-geosite) + [sing-geoip](https://github.com/SagerNet/sing-geoip) remote `rule_set` |
-| Surge | policy groups | [blackmatrix7/ios_rule_script](https://github.com/blackmatrix7/ios_rule_script) `RULE-SET` |
-| Quantumult X | policy + filters | blackmatrix7 `filter_remote` |
-| Shadowrocket | base64 URI list | client-side / remote rule file |
+| Surge | policy groups | [blackmatrix7/ios_rule_script](https://github.com/blackmatrix7/ios_rule_script) `RULE-SET` (archived) |
+| Quantumult X | policy + filters | blackmatrix7 `filter_remote` (archived) |
+| Shadowrocket | base64 URI list; separate settings profile | [ACL4SSR](https://github.com/ACL4SSR/ACL4SSR) `RULE-SET` in the settings profile |
 | Universal | base64 URI list | n/a |
 
-Because these are referenced by URL, the client fetches and refreshes them
-directly from upstream — the delivered config is always backed by the latest
-rules without any action from subflow.
+The client fetches referenced rules separately from the configuration. Refresh
+behavior depends on the client and its settings; a successful configuration
+update does not guarantee that each rule list was refreshed. CDN caching can
+also delay upstream changes. blackmatrix7 was archived in November 2026, so its
+existing Surge and Quantumult X defaults should not be assumed to receive updates.
+Operators can override their rule source as described below.
 
 ## How a config is built
 

@@ -75,6 +75,45 @@ For a client that needs an omitted protocol, use `universal` or `clash`/`singbox
 - **V2RayN / NekoBox:** add the base link (or `?format=universal`) as a
   subscription.
 
+### Shadowrocket remote settings profile
+
+Both central and standalone Pages deployments publish a public settings profile:
+
+```text
+https://<your-pages-domain>/profiles/shadowrocket.conf
+```
+
+In Shadowrocket's **Config** tab, use **+** to download this URL, select the
+downloaded configuration, and enable its remote subscription/update option.
+The response includes a managed-config URL with a 24-hour update interval;
+update scheduling remains controlled by the client.
+
+Keep the existing node subscription in **Home**. Node subscriptions update
+servers, whereas remote configurations update DNS and rules; importing a node
+subscription does not automatically activate this configuration.
+
+The profile contains no node UUIDs, administrator tokens or private subscription
+URLs. It disables IPv6 and rejects UDP port 443 so browsers fall back to TCP,
+and uses Cloudflare's IP-address DoH endpoint. These are intentional CDN-oriented
+settings, not a universal profile for every network. Select the previous local
+configuration to revert them. Operators can edit
+`cloudflare/profiles/shadowrocket.conf` and rebuild/redeploy Pages to update it.
+
+Its rules retain explicit LAN, CDN, Apple, Microsoft and Steam exceptions, then
+reference community-maintained [ACL4SSR](https://github.com/ACL4SSR/ACL4SSR)
+Telegram, China-domain and proxy lists in that order. China GeoIP is direct and
+unmatched traffic uses the selected proxy. This replaces the old static domain
+list, so individual routing decisions can change. After the UDP/443 rejection,
+local exceptions take priority, and the China list wins over the later proxy
+list. There is no advertising-block list enabled by default.
+
+The client downloads the lists separately from the managed profile. Enable any
+available automatic remote-resource updates in Shadowrocket and check that each
+list loads; update scheduling, caching and offline behavior depend on the client.
+The CDN may lag upstream, and an unavailable list can affect routing. Keep the
+previous configuration for rollback. To pin a version or use a mirror, edit the
+three `RULE-SET` URLs in the profile and redeploy.
+
 ## Traffic quota
 
 When a quota or expiry is configured upstream, the response carries a standard

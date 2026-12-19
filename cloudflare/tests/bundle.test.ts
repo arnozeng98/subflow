@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { build } from "esbuild";
 import { fileURLToPath, URL } from "node:url";
 import { join } from "node:path";
+import { readFile } from "node:fs/promises";
 import worker from "../worker.js";
 import type { WorkerEnv } from "../worker.js";
 import { env, raw } from "./fixture.js";
@@ -69,4 +70,60 @@ test("central Pages routing forwards agents and subscriptions, disables username
 		assert.match(ui.headers.get("content-security-policy") || "", /frame-ancestors 'none'/);
 		assert.equal(await ui.text(), "<html>test UI</html>");
 	}
+});
+
+test("Shadowrocket remote profile is public in both modes without forwarding or embedding subscription credentials", async () => {
+	const profile = await readFile(new URL("../profiles/shadowrocket.conf", import.meta.url), "utf8");
+	assert.match(profile, /^# Subflow Shadowrocket CDN profile\r?\n/);
+	assert.match(profile, /^encrypted-dns-server = https:\/\/1\.1\.1\.1\/dns-query$/m);
+	assert.match(profile, /^ipv6 = false$/m);
+	assert.match(profile, /^AND,\(\(PROTOCOL,UDP\),\(DEST-PORT,443\)\),REJECT-NO-DROP$/m);
+	assert.doesNotMatch(profile, /^\[Proxy(?: Group)?\]|\b(?:vless|vmess|ss):\/\/|\/s\/[a-f0-9]{64}/m);
+	let centralCalls = 0;
+	const central: Pick<Fetcher, "fetch"> = { fetch: async () => { centralCalls++; return new Response("unexpected"); } };
+	const assets: Pick<Fetcher, "fetch"> = { fetch: async (request: RequestInfo | URL) => {
+		assert.ok(request instanceof Request);
+		assert.equal(request.method, "GET");
+		assert.equal(request.url, "https://sub.example/profiles/shadowrocket.conf");
+		return new Response(profile);
+	} };
+	for (const environment of [{ ASSETS: assets }, { ASSETS: assets, CENTRAL: central }]) {
+		const response = await worker.fetch(new Request("https://sub.example/profiles/shadowrocket.conf?ignored=value"), environment, ctx);
+		assert.equal(response.status, 200);
+		assert.equal(response.headers.get("cache-control"), "no-store");
+		assert.match(response.headers.get("content-type") || "", /^text\/plain/);
+		assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+		assert.equal(await response.text(), `#!MANAGED-CONFIG https://sub.example/profiles/shadowrocket.conf interval=86400 strict=false\n${profile}`);
+		const head = await worker.fetch(new Request("https://sub.example/profiles/shadowrocket.conf", { method: "HEAD" }), environment, ctx);
+		assert.equal(head.status, 200);
+		assert.equal(await head.text(), "");
+	}
+	assert.equal(centralCalls, 0);
+	assert.equal((await worker.fetch(new Request("https://sub.example/profiles/shadowrocket.conf"), {}, ctx)).status, 404);
+	assert.equal((await worker.fetch(new Request("https://sub.example/profiles/shadowrocket.conf", { method: "POST" }), { ASSETS: assets }, ctx)).status, 404);
+	const missing: Pick<Fetcher, "fetch"> = { fetch: async () => new Response("missing asset", { status: 404 }) };
+	assert.equal((await worker.fetch(new Request("https://sub.example/profiles/shadowrocket.conf"), { ASSETS: missing }, ctx)).status, 404);
+});
+
+test("Shadowrocket routing keeps local exceptions ahead of community lists and proxy fallback", async () => {
+	const profile = await readFile(new URL("../profiles/shadowrocket.conf", import.meta.url), "utf8");
+	const rules = profile.replace(/\r\n/g, "\n").split("[Rule]\n")[1]?.split("\n[")[0]?.split("\n").filter((line) => line && !line.startsWith("#"));
+	assert.ok(rules);
+	const rule = (line: string) => {
+		const index = rules.indexOf(line);
+		assert.notEqual(index, -1, `Missing rule: ${line}`);
+		return index;
+	};
+	const base = "https://cdn.jsdelivr.net/gh/ACL4SSR/ACL4SSR@master/Clash";
+	const telegram = rule(`RULE-SET,${base}/Telegram.list,PROXY`);
+	const china = rule(`RULE-SET,${base}/ChinaDomain.list,DIRECT`);
+	const proxy = rule(`RULE-SET,${base}/ProxyGFWlist.list,PROXY`);
+	assert.ok(rule("AND,((PROTOCOL,UDP),(DEST-PORT,443)),REJECT-NO-DROP") < telegram);
+	assert.ok(rule("IP-CIDR,192.168.0.0/16,DIRECT") < telegram);
+	assert.ok(rule("DOMAIN,images-cn.ssl-images-amazon.com,DIRECT") < telegram);
+	assert.ok(rule("DOMAIN-SUFFIX,apple.com,DIRECT") < telegram);
+	assert.ok(telegram < china && china < proxy);
+	assert.ok(proxy < rule("GEOIP,CN,DIRECT"));
+	assert.equal(rule("FINAL,PROXY"), rules.length - 1);
+	assert.ok(!rules.some((line) => line.startsWith("DOMAIN-KEYWORD,aka,")));
 });

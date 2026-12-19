@@ -12,6 +12,19 @@ export default {
 			? env.ASSETS.fetch(request)
 			: Promise.resolve(new Response("Not Found", { status: 404 }));
 		const path = new URL(request.url).pathname;
+		if (path === "/profiles/shadowrocket.conf") {
+			if (!env.ASSETS || !["GET", "HEAD"].includes(request.method)) return new Response("Not Found", { status: 404 });
+			const url = new URL(path, request.url);
+			const asset = await env.ASSETS.fetch(new Request(url));
+			if (asset.status !== 200) return asset;
+			const body = `#!MANAGED-CONFIG ${url.href} interval=86400 strict=false\n${await asset.text()}`;
+			return new Response(request.method === "HEAD" ? null : body, { headers: {
+				"content-type": "text/plain; charset=utf-8",
+				"cache-control": "no-store",
+				"referrer-policy": "no-referrer",
+				"x-content-type-options": "nosniff",
+			} });
+		}
 		if (env.CENTRAL) {
 			if (path.startsWith("/admin/") || path.startsWith("/agent/") || path.startsWith("/s/") || path === "/healthz") {
 				return env.CENTRAL.fetch(request);
