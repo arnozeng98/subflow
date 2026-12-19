@@ -42,7 +42,8 @@ export async function admin(request: Request, env: CentralEnv, path: string[], n
 	if (request.method === "GET" && path.join("/") === "overview") {
 		const servers = await env.DB.prepare(`SELECT id,name,enabled,last_seen,applied_revision,inventory,veid,
 			vendor_total,vendor_used,vendor_reset,vendor_multiplier,vendor_updated,vendor_error,
-			agent_hash IS NOT NULL AS enrolled,vendor_secret IS NOT NULL AS vendor_configured FROM servers WHERE retired=0 ORDER BY name`)
+			agent_hash IS NOT NULL AS enrolled,veid IS NOT NULL AS vendor_configured,
+			veid IS NOT NULL AND vendor_secret IS NULL AS vendor_local FROM servers WHERE retired=0 ORDER BY name`)
 			.all<ServerRow & { inventory: string }>();
 		const users = await env.DB.prepare(`SELECT u.username,u.enabled,u.quota_bytes,u.period,u.expires_at,u.reset_day,u.next_reset,u.revision,
 			COALESCE(SUM(g.up),0) AS up,COALESCE(SUM(g.down),0) AS down,
@@ -99,12 +100,16 @@ export async function admin(request: Request, env: CentralEnv, path: string[], n
 		}
 		if (path[2] === "vendor" && request.method === "PUT") {
 			const value = await body(request);
-			const veid = text(value.veid, "VEID", 32), key = text(value.api_key, "API key", 512);
+			const veid = text(value.veid, "VEID", 32);
 			if (!/^[0-9]+$/.test(veid)) throw new HTTPError(400, "VEID must be numeric");
+			if (value.local === true && (!server.agent_hash || value.api_key)) {
+				throw new HTTPError(400, "节点采集仅适用于已注册服务器，密钥应保存在节点本机。");
+			}
+			const secret = value.local === true ? null : await encrypt(text(value.api_key, "API key", 512), env.CREDENTIAL_KEY, id);
 			await env.DB.batch([
 				env.DB.prepare(`UPDATE servers SET veid=?,vendor_secret=?,vendor_updated=NULL,vendor_total=NULL,
-					vendor_used=NULL,vendor_reset=NULL,vendor_error=NULL WHERE id=?`)
-					.bind(veid, await encrypt(key, env.CREDENTIAL_KEY, id), id),
+					vendor_used=NULL,vendor_reset=NULL,vendor_multiplier=NULL,vendor_error=NULL WHERE id=? AND retired=0`)
+					.bind(veid, secret, id),
 				audit(env, "server.vendor", id, now),
 			]);
 			return json({ ok: true });
@@ -115,8 +120,11 @@ export async function admin(request: Request, env: CentralEnv, path: string[], n
 				throw new HTTPError(429, "wait at least one minute between successful collections");
 			}
 			await collectServer(env, server, now);
-			const updated = await env.DB.prepare("SELECT vendor_error FROM servers WHERE id=?").bind(id).first<{ vendor_error: string | null }>();
-			if (updated?.vendor_error) throw new HTTPError(502, updated.vendor_error);
+			const updated = await env.DB.prepare("SELECT vendor_error,vendor_updated FROM servers WHERE id=? AND vendor_secret=? AND retired=0")
+				.bind(id, server.vendor_secret).first<Pick<ServerRow, "vendor_error" | "vendor_updated">>();
+			if (!updated) throw new HTTPError(409, "服务器配置已变更，请刷新后重试。");
+			if (updated.vendor_error) throw new HTTPError(502, updated.vendor_error);
+			if (!updated.vendor_updated || updated.vendor_updated < now) throw new HTTPError(502, "未收到本次采集结果。");
 			return json({ ok: true });
 		}
 	}

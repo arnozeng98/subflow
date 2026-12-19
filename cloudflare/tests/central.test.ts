@@ -158,6 +158,9 @@ test("central HTTP and real D1 transactions: enrollment, shared quota, retries, 
 	const noVendor = await request(String(adminSub.subscription_path));
 	assert.equal(noVendor.status, 200, "admin nodes work without any provider API configuration");
 	assert.equal(noVendor.headers.get("subscription-userinfo"), null, "unknown traffic is omitted, not a zero balance");
+	assert.equal(noVendor.headers.get("content-disposition"), `attachment; filename*=UTF-8''${encodeURIComponent("阿诺订阅")}`);
+	assert.equal(noVendor.headers.get("profile-title"), `base64:${Buffer.from("阿诺订阅").toString("base64")}`);
+	assert.equal(noVendor.headers.get("profile-update-interval"), "24");
 	await admin("servers/" + a.id + "/vendor", "PUT", { veid: "123", api_key: "super-secret-provider-key" });
 	const overview = await admin("overview");
 	assert.ok(!JSON.stringify(overview).includes("super-secret-provider-key"));
@@ -201,6 +204,18 @@ test("central HTTP and real D1 transactions: enrollment, shared quota, retries, 
 	assert.equal(failedAdmin.headers.get("subscription-userinfo"), null);
 	const lastTraffic = await db.prepare("SELECT vendor_used FROM servers WHERE id=?").bind(a.id).first<{ vendor_used: number }>();
 	assert.equal(lastTraffic?.vendor_used, 500, "failure preserves last known traffic");
+	const report = { veid: "123", error: 0, plan_monthly_data: "1000", data_counter: "300",
+		monthly_data_multiplier: "2", data_next_reset: Math.floor(Date.now() / 1000) + 86400 };
+	const postTraffic = (data: unknown, token = aToken) => request("/agent/traffic", "POST", data, agentHeaders(a.id, token));
+	assert.equal((await postTraffic(report)).status, 409, "agents cannot overwrite Worker collection");
+	await admin(`servers/${a.id}/vendor`, "PUT", { veid: "123", local: true });
+	assert.equal((await postTraffic(report, bToken)).status, 401);
+	assert.equal((await postTraffic({ ...report, veid: "456" })).status, 409);
+	assert.equal((await postTraffic({ ...report, data_next_reset: 1 })).status, 400);
+	assert.equal((await postTraffic(report)).status, 200);
+	assert.equal((await request(String(adminSub.subscription_path))).headers.get("subscription-userinfo"), "upload=0; download=1100; total=4000");
+	assert.equal((await postTraffic({ veid: "123", failed: true })).status, 200);
+	assert.equal((await request(String(adminSub.subscription_path))).headers.get("subscription-userinfo"), null);
 	assert.equal((await request(String(rotated.subscription_path))).status, 200, "ordinary subscription independent of vendor outage");
 	await admin("users/alice/reset", "POST", {});
 	const afterReset = await db.prepare("SELECT period FROM users WHERE username='alice'").first<{ period: number }>();

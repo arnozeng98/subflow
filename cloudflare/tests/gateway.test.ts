@@ -160,6 +160,8 @@ test("Pages gateway succeeds in all formats with safe headers and upstream auth"
 		assert.equal(response.status, 200);
 		assert.equal(response.headers.get("x-content-type-options"), "nosniff");
 		assert.equal(response.headers.get("profile-update-interval"), "24");
+		assert.equal(response.headers.get("content-disposition"), `attachment; filename*=UTF-8''${encodeURIComponent("阿诺订阅")}`);
+		assert.equal(response.headers.get("profile-title"), `base64:${Buffer.from("阿诺订阅").toString("base64")}`);
 		assert.equal(response.headers.get("subscription-userinfo"), buildSubscriptionUserinfo(raw.usage));
 		assert.equal(response.headers.get("cache-control"), config.responseCacheControl);
 		assert.equal(await response.text(), (await generate(format, nodes, config)).body);

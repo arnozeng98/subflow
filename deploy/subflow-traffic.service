@@ -1,0 +1,14 @@
+[Unit]
+Description=Report local KiwiVM billing counters to Subflow
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+LoadCredentialEncrypted=kiwivm:/etc/subflow/kiwivm.cred
+ExecStart=/usr/local/bin/subflow agent traffic --credentials-file %d/kiwivm
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+TimeoutStartSec=60

@@ -1,96 +1,592 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Subflow 中央管理</title>
+  <title>Subflow Console · 网络工作台</title>
   <link rel="stylesheet" href="/admin.css">
   <script type="module" src="/admin.js"></script>
 </head>
-<body>
-  <header class="topbar">
-    <div class="container-xxl topbar-inner">
-      <a class="brand" href="#overview" aria-label="Subflow 中央管理">
-        <span class="brand-mark" aria-hidden="true">S</span>
-        <span><strong>Subflow</strong><small>CONTROL CENTER</small></span>
-      </a>
-      <nav id="section-nav" class="section-nav" aria-label="页面导航" hidden>
-        <a href="#overview">总览</a><a href="#server-section">服务器</a><a href="#user-section">用户</a><a href="#audit-section">操作记录</a>
-      </nav>
-      <span class="topbar-caption">中央管理平台</span>
-    </div>
-  </header>
-  <main class="container-xxl page">
-    <p id="message" class="notice" role="status" aria-live="polite" hidden></p>
-    <div class="login-layout" id="login-layout">
-      <div class="login-intro">
-        <span class="eyebrow">SUBFLOW CONTROL CENTER</span>
-        <h1>一处管理，<br>掌握全局。</h1>
-        <p>统一管理服务器、用户授权和流量配额，让每一次连接都清晰可见。</p>
-        <div class="intro-pills"><span>多服务器</span><span>全局配额</span><span>节点授权</span></div>
+<body class="layout-fluid">
+  <div class="page">
+    <header class="navbar navbar-expand-md d-print-none sticky-top sf-navbar">
+      <div class="container-xxl">
+        <a class="navbar-brand d-flex align-items-center gap-2" href="#overview" aria-label="Subflow Console">
+          <span class="avatar avatar-sm bg-primary text-white fw-bold rounded-2">S</span>
+          <span class="d-flex flex-column lh-sm">
+            <span class="fw-bold">Subflow</span>
+            <span class="sf-brand-sub text-secondary">CONSOLE</span>
+          </span>
+        </a>
+
+        <div class="navbar-nav flex-row order-md-last align-items-center gap-2">
+          <button type="button" class="btn btn-sm btn-ghost-primary" id="reopen-secret" hidden>
+            <i data-lucide="key-round" class="icon me-1"></i>最近凭据
+          </button>
+          <div class="btn-group btn-group-sm" role="group" aria-label="界面主题">
+            <button type="button" class="btn btn-icon" data-theme-mode="light" title="浅色主题" aria-label="浅色主题">
+              <i data-lucide="sun" class="icon"></i>
+            </button>
+            <button type="button" class="btn btn-icon" data-theme-mode="dark" title="深色主题" aria-label="深色主题">
+              <i data-lucide="moon" class="icon"></i>
+            </button>
+            <button type="button" class="btn btn-icon" data-theme-mode="auto" title="跟随系统" aria-label="跟随系统">
+              <i data-lucide="monitor" class="icon"></i>
+            </button>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="refresh" hidden>
+            <i data-lucide="refresh-cw" class="icon me-1" id="refresh-icon"></i>刷新
+          </button>
+          <button type="button" class="btn btn-sm btn-ghost-danger" id="logout" hidden>
+            <i data-lucide="log-out" class="icon me-1"></i>退出
+          </button>
+        </div>
+
+        <div class="collapse navbar-collapse show" id="section-nav" hidden>
+          <ul class="navbar-nav ms-md-4 gap-1" role="tablist">
+            <li class="nav-item" role="presentation">
+              <button class="nav-link active" id="tab-btn-servers" data-bs-toggle="tab" data-bs-target="#pane-servers" type="button" role="tab" aria-controls="pane-servers" aria-selected="true">
+                <i data-lucide="server" class="icon me-1"></i>节点
+                <span class="badge bg-blue-lt ms-2" id="nav-server-count">0</span>
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-btn-users" data-bs-toggle="tab" data-bs-target="#pane-users" type="button" role="tab" aria-controls="pane-users" aria-selected="false">
+                <i data-lucide="users" class="icon me-1"></i>成员
+                <span class="badge bg-blue-lt ms-2" id="nav-user-count">0</span>
+              </button>
+            </li>
+            <li class="nav-item" role="presentation">
+              <button class="nav-link" id="tab-btn-audit" data-bs-toggle="tab" data-bs-target="#pane-audit" type="button" role="tab" aria-controls="pane-audit" aria-selected="false">
+                <i data-lucide="activity" class="icon me-1"></i>活动
+                <span class="badge bg-secondary-lt ms-2" id="nav-audit-count">0</span>
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
-      <form id="login" class="card panel login-card">
-        <div class="card-body">
-          <span class="eyebrow">WELCOME BACK</span>
-          <h2>登录管理平台</h2>
-          <p class="text-secondary">请输入管理员密钥以继续。密钥仅保存在当前页面内存中。</p>
-          <label for="login-token" class="form-label">管理员密钥</label>
-          <input id="login-token" class="form-control form-control-lg" name="token" type="password" required minlength="32" autocomplete="off" placeholder="输入管理员密钥">
-          <button class="btn btn-primary btn-lg w-100 mt-4">安全登录</button>
+    </header>
+
+    <div class="page-wrapper">
+      <div class="container-xxl pt-3" id="alert-host">
+        <div id="message" class="alert mb-0" role="status" aria-live="polite" hidden></div>
+      </div>
+
+      <section id="login-layout" class="page-body d-flex align-items-center py-5">
+        <div class="container-xl">
+          <div class="row align-items-center gy-5 gx-3 gx-lg-5">
+            <div class="col-lg-6">
+              <div class="subheader text-primary mb-2">SUBFLOW / NETWORK OPERATIONS</div>
+              <h1 class="display-6 fw-bold mb-3">网络工作台</h1>
+              <p class="text-secondary fs-3 mb-4">查看节点运行情况，分配访问权限，跟踪每个账期的流量。</p>
+              <div class="vstack gap-3">
+                <div class="d-flex align-items-start gap-3">
+                  <span class="avatar bg-blue-lt text-primary"><i data-lucide="server" class="icon"></i></span>
+                  <div>
+                    <div class="fw-semibold">节点健康</div>
+                    <div class="text-secondary small">查看最近心跳，确认哪些节点已同步最新配置。</div>
+                  </div>
+                </div>
+                <div class="d-flex align-items-start gap-3">
+                  <span class="avatar bg-green-lt text-green"><i data-lucide="gauge" class="icon"></i></span>
+                  <div>
+                    <div class="fw-semibold">共享配额</div>
+                    <div class="text-secondary small">为每位成员设置可用节点、流量上限和重置日。</div>
+                  </div>
+                </div>
+                <div class="d-flex align-items-start gap-3">
+                  <span class="avatar bg-purple-lt text-purple"><i data-lucide="shield-check" class="icon"></i></span>
+                  <div>
+                    <div class="fw-semibold">会话隐私</div>
+                    <div class="text-secondary small">密钥仅保留在当前页面，刷新或关闭后需重新登录。</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-5 ms-lg-auto">
+              <form id="login" class="card card-md shadow-sm">
+                <div class="card-body">
+                  <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-blue-lt">SUBFLOW CONSOLE</span>
+                  </div>
+                  <h2 class="h2 mb-1">登录工作台</h2>
+                  <p class="text-secondary mb-4">使用管理员密钥继续。</p>
+                  <div class="mb-3">
+                    <label for="login-token" class="form-label">管理员密钥</label>
+                    <div class="input-group input-group-flat">
+                      <input id="login-token" class="form-control" name="token" type="password" required minlength="32" autocomplete="off" placeholder="输入密钥">
+                      <span class="input-group-text">
+                        <button type="button" class="btn btn-link link-secondary p-0 border-0" id="toggle-login-token" title="显示或隐藏密钥" aria-label="显示或隐藏密钥">
+                          <i data-lucide="eye" class="icon"></i>
+                        </button>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="form-footer">
+                    <button type="submit" class="btn btn-primary w-100" id="login-submit">
+                      <i data-lucide="lock" class="icon me-2"></i>登录
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <main id="dashboard" hidden>
+        <div class="page-header d-print-none" id="overview">
+          <div class="container-xxl">
+            <div class="row g-3 align-items-center">
+              <div class="col">
+                <div class="page-pretitle" id="revision-label">NETWORK / —</div>
+                <h1 class="page-title">网络概览</h1>
+                <div class="text-secondary small mt-1 d-flex flex-wrap align-items-center gap-2">
+                  <span id="summary" class="badge bg-secondary-lt">—</span>
+                  <span id="freshness">—</span>
+                </div>
+              </div>
+              <div class="col-auto ms-auto d-print-none">
+                <div class="btn-list">
+                  <button type="button" class="btn btn-outline-primary" id="open-vendor-btn">
+                    <i data-lucide="sliders-horizontal" class="icon me-1"></i>套餐 API
+                  </button>
+                  <button type="button" class="btn btn-outline-primary" id="open-user-create-header">
+                    <i data-lucide="user-plus" class="icon me-1"></i>创建用户
+                  </button>
+                  <button type="button" class="btn btn-primary" id="open-server-create-header">
+                    <i data-lucide="plus" class="icon me-1"></i>添加服务器
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="page-body">
+          <div class="container-xxl">
+            <div class="row row-deck row-cards mb-4">
+              <div class="col-sm-6 col-xl-3">
+                <div class="card card-sm">
+                  <div class="card-body">
+                    <div class="d-flex align-items-center mb-2">
+                      <div class="subheader">供应商套餐已用</div>
+                      <span class="avatar avatar-xs bg-blue-lt text-primary ms-auto"><i data-lucide="database" class="icon"></i></span>
+                    </div>
+                    <div class="h1 mb-1" id="summary-used">—</div>
+                    <div class="d-flex justify-content-between text-secondary small mb-2">
+                      <span>剩余 <strong id="summary-remaining">—</strong></span>
+                      <span id="summary-percent">待采集</span>
+                    </div>
+                    <progress class="progress progress-sm" id="summary-progress" aria-label="套餐已用比例" value="0" max="100"></progress>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-xl-3">
+                <div class="card card-sm">
+                  <div class="card-body">
+                    <div class="d-flex align-items-center mb-2">
+                      <div class="subheader">基础设施节点</div>
+                      <span class="avatar avatar-xs bg-green-lt text-green ms-auto"><i data-lucide="server" class="icon"></i></span>
+                    </div>
+                    <div class="h1 mb-1"><span id="server-online-count">0</span> <span class="text-secondary fs-3 fw-normal">/ <span id="server-count">0</span> 在线</span></div>
+                    <div class="d-flex flex-wrap gap-1 mt-2" id="server-breakdown"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-xl-3">
+                <div class="card card-sm">
+                  <div class="card-body">
+                    <div class="d-flex align-items-center mb-2">
+                      <div class="subheader">授权用户与消耗</div>
+                      <span class="avatar avatar-xs bg-azure-lt text-azure ms-auto"><i data-lucide="users" class="icon"></i></span>
+                    </div>
+                    <div class="h1 mb-1"><span id="user-active-count">0</span> <span class="text-secondary fs-3 fw-normal">/ <span id="user-count">0</span> 启用</span></div>
+                    <div class="text-secondary small mt-2" id="user-traffic-note">本周期普通用户累计消耗 0.00 GiB</div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-sm-6 col-xl-3">
+                <div class="card card-sm">
+                  <div class="card-body">
+                    <div class="d-flex align-items-center mb-2">
+                      <div class="subheader">配置一致性</div>
+                      <span class="avatar avatar-xs bg-purple-lt text-purple ms-auto"><i data-lucide="check-circle-2" class="icon"></i></span>
+                    </div>
+                    <div class="h1 mb-1" id="sync-status-headline">—</div>
+                    <div class="text-secondary small mt-2" id="sync-status-note">原始流量字节计量，不作倍率虚标</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-content">
+              <section class="tab-pane active show" id="pane-servers" role="tabpanel" aria-labelledby="tab-btn-servers">
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">节点状态</h2>
+                      <p class="card-subtitle text-secondary mb-0">离线或采集失败不会显示为零用量；暂停或退役将在节点下次同步时生效。</p>
+                    </div>
+                    <div class="card-actions btn-list">
+                      <button type="button" class="btn btn-sm btn-outline-secondary" id="open-vendor-card">
+                        <i data-lucide="sliders-horizontal" class="icon me-1"></i>Bandwagon API
+                      </button>
+                      <button type="button" class="btn btn-sm btn-primary" id="open-server-create">
+                        <i data-lucide="plus" class="icon me-1"></i>添加服务器
+                      </button>
+                    </div>
+                  </div>
+                  <div class="card-body border-bottom py-3">
+                    <div class="row g-2 align-items-center">
+                      <div class="col-md-5">
+                        <div class="input-icon">
+                          <span class="input-icon-addon"><i data-lucide="search" class="icon"></i></span>
+                          <input type="search" id="server-search" class="form-control form-control-sm" placeholder="搜索服务器名称、UUID 或入站标签…">
+                        </div>
+                      </div>
+                      <div class="col-md-7 d-flex justify-content-md-end">
+                        <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="服务器状态筛选" id="server-filter-group">
+                          <button type="button" class="btn active" data-server-filter="all">全部</button>
+                          <button type="button" class="btn" data-server-filter="在线">在线</button>
+                          <button type="button" class="btn" data-server-filter="待注册">待注册</button>
+                          <button type="button" class="btn" data-server-filter="离线">离线</button>
+                          <button type="button" class="btn" data-server-filter="已暂停">已暂停</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="table table-vcenter card-table table-hover">
+                      <thead>
+                        <tr>
+                          <th>服务器 / 节点清单</th>
+                          <th>运行状态</th>
+                          <th>配置同步 / 心跳</th>
+                          <th>Bandwagon 套餐进度</th>
+                          <th>重置 / 最近采集</th>
+                          <th class="w-1">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody id="servers"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+
+              <section class="tab-pane" id="pane-users" role="tabpanel" aria-labelledby="tab-btn-users">
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">用户与全局配额</h2>
+                      <p class="card-subtitle text-secondary mb-0">普通用户配额跨已授权服务器共享；admin 订阅汇总全部服务器供应商流量，无个人配额限制。</p>
+                    </div>
+                    <div class="card-actions">
+                      <button type="button" class="btn btn-sm btn-primary" id="new-user">
+                        <i data-lucide="user-plus" class="icon me-1"></i>创建用户
+                      </button>
+                    </div>
+                  </div>
+                  <div class="card-body border-bottom py-3">
+                    <div class="row g-2 align-items-center">
+                      <div class="col-md-5">
+                        <div class="input-icon">
+                          <span class="input-icon-addon"><i data-lucide="search" class="icon"></i></span>
+                          <input type="search" id="user-search" class="form-control form-control-sm" placeholder="搜索用户名…">
+                        </div>
+                      </div>
+                      <div class="col-md-7 d-flex justify-content-md-end">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="用户状态筛选" id="user-filter-group">
+                          <button type="button" class="btn active" data-user-filter="all">全部</button>
+                          <button type="button" class="btn" data-user-filter="enabled">启用中</button>
+                          <button type="button" class="btn" data-user-filter="disabled">已停用</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="table table-vcenter card-table table-hover">
+                      <thead>
+                        <tr>
+                          <th>用户身份</th>
+                          <th>状态 / 账期策略</th>
+                          <th>已用 / 配额进度</th>
+                          <th>已预留额度（含待消费）</th>
+                          <th>到期与节点授权</th>
+                          <th class="w-1">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody id="users"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+
+              <section class="tab-pane" id="pane-audit" role="tabpanel" aria-labelledby="tab-btn-audit">
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">活动记录</h2>
+                      <p class="card-subtitle text-secondary mb-0">最近 50 次变更，按时间倒序排列。</p>
+                    </div>
+                  </div>
+                  <div class="card-body border-bottom py-3">
+                    <div class="row g-2">
+                      <div class="col-md-5">
+                        <div class="input-icon">
+                          <span class="input-icon-addon"><i data-lucide="search" class="icon"></i></span>
+                          <input type="search" id="audit-search" class="form-control form-control-sm" placeholder="筛选动作名称或目标对象…">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="table-responsive">
+                    <table class="table table-vcenter card-table">
+                      <thead>
+                        <tr>
+                          <th>操作类型</th>
+                          <th>动作标识</th>
+                          <th>目标对象</th>
+                          <th>时间（Asia/Shanghai）</th>
+                        </tr>
+                      </thead>
+                      <tbody id="audit"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <footer class="footer footer-transparent d-print-none">
+        <div class="container-xxl text-center text-secondary small">
+          Subflow Console · Asia/Shanghai
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <div class="modal modal-blur fade" id="server-modal" tabindex="-1" aria-labelledby="server-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form id="server-create" class="modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title" id="server-modal-title">添加服务器</h3>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-secondary small" id="server-modal-hint">创建服务器身份后将签发有效期 1 小时的一次性 Agent 注册令牌。</p>
+          <div>
+            <label class="form-label" for="server-name">服务器显示名称</label>
+            <input id="server-name" class="form-control" name="name" required maxlength="80" placeholder="例如：东京 CN2 GIA / 美西优化">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-link link-secondary me-auto" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary" id="server-submit-btn">创建并获取注册凭证</button>
         </div>
       </form>
     </div>
-    <section id="dashboard" hidden>
-      <div id="overview" class="page-heading">
-        <div><span class="eyebrow">OVERVIEW</span><h1>运行总览</h1><p>集中查看基础设施和用户配额状态。</p></div>
-        <div class="heading-actions"><button type="button" class="btn btn-outline-secondary" id="logout">退出登录</button><button type="button" class="btn btn-primary" id="refresh">刷新数据</button></div>
-      </div>
-      <div class="row g-3 metrics">
-        <div class="col-sm-6 col-xl-3"><div class="card metric-card"><div class="card-body"><span class="metric-label">套餐已用</span><strong id="summary-used">—</strong><span class="metric-note">已采集服务器套餐</span></div></div></div>
-        <div class="col-sm-6 col-xl-3"><div class="card metric-card"><div class="card-body"><span class="metric-label">套餐剩余</span><strong id="summary-remaining">—</strong><span class="metric-note">以供应商采集数据为准</span></div></div></div>
-        <div class="col-sm-6 col-xl-3"><div class="card metric-card"><div class="card-body"><span class="metric-label">服务器</span><strong id="server-count">—</strong><span class="metric-note">当前管理的服务器</span></div></div></div>
-        <div class="col-sm-6 col-xl-3"><div class="card metric-card"><div class="card-body"><span class="metric-label">用户</span><strong id="user-count">—</strong><span class="metric-note">包含管理员账号</span></div></div></div>
-      </div>
-      <div class="overview-meta"><p id="summary"></p><p id="freshness"></p></div>
-      <details class="card panel secret-panel">
-        <summary>一次性凭据输出 <span>关闭页面后不保存</span></summary>
-        <div class="details-body"><textarea class="form-control font-monospace" id="secret" readonly rows="4" aria-label="一次性凭据"></textarea></div>
-      </details>
+  </div>
 
-      <section id="server-section" class="content-section">
-        <div class="section-heading"><div><span class="eyebrow">INFRASTRUCTURE</span><h2>服务器</h2><p>离线或采集失败不会显示为零用量。暂停将在节点同步后生效；各服务器账期可能不同。</p></div><a class="btn btn-outline-primary" href="#server-create">添加服务器</a></div>
-        <div class="card panel table-panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>名称 / ID</th><th>状态</th><th>配置版本 / 最近同步</th><th>套餐已用 / 剩余</th><th>下次重置 / 采集</th><th>操作</th></tr></thead><tbody id="servers"></tbody></table></div></div>
-        <div class="row g-3 mt-1">
-          <div class="col-lg-5"><form id="server-create" class="card panel form-panel h-100"><div class="card-body"><h3>添加服务器</h3><p class="text-secondary">创建后获取一次性注册凭证。</p><label class="form-label" for="server-name">服务器名称</label><input id="server-name" class="form-control" name="name" required maxlength="80" placeholder="例如：香港节点"><button class="btn btn-primary mt-3">创建并获取注册凭证</button></div></form></div>
-          <div class="col-lg-7"><details class="card panel form-panel h-100"><summary>Bandwagon API 配置 <span>可选</span></summary><div class="details-body"><form id="vendor"><p class="text-secondary">保存后立即验证并采集；失败原因显示在服务器列表中，不影响订阅节点。</p><div class="row g-3"><div class="col-md-4"><label class="form-label" for="vendor-server">服务器</label><select class="form-select" name="server" id="vendor-server" required></select></div><div class="col-md-4"><label class="form-label" for="vendor-veid">VEID</label><input id="vendor-veid" class="form-control" name="veid" required inputmode="numeric" pattern="[0-9]+"></div><div class="col-md-4"><label class="form-label" for="vendor-key">KiwiVM API Key</label><input id="vendor-key" class="form-control" name="api_key" type="password" required autocomplete="off"></div></div><button class="btn btn-primary mt-3">加密保存并采集</button></form></div></details></div>
+  <div class="modal modal-blur fade" id="vendor-modal" tabindex="-1" aria-labelledby="vendor-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form id="vendor" class="modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title" id="vendor-modal-title">KiwiVM · 流量采集</h3>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
         </div>
-      </section>
-
-      <section id="user-section" class="content-section">
-        <div class="section-heading"><div><span class="eyebrow">ACCESS &amp; QUOTA</span><h2>用户</h2><p>普通用户配额跨服务器共享；admin 无个人计量。停用和授权变更将在节点同步后生效。</p></div><a class="btn btn-outline-primary" href="#user-edit">管理用户</a></div>
-        <div class="card panel table-panel"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>用户</th><th>状态 / 账期</th><th>已用 / 剩余</th><th>已占用额度（含待消费）</th><th>到期</th><th>操作</th></tr></thead><tbody id="users"></tbody></table></div></div>
-        <form id="user-edit" class="card panel form-panel mt-3">
-          <div class="card-body">
-            <div class="form-heading"><div><h3 id="user-heading">创建用户</h3><p class="text-secondary">设置配额、有效期及服务器节点授权。</p></div><button class="btn btn-outline-secondary" type="button" id="new-user">切换为创建</button></div>
-            <div class="row g-3">
-              <div class="col-md-4"><label class="form-label" for="user-name">用户名</label><input id="user-name" class="form-control" name="username" required pattern="[A-Za-z0-9_\-]{1,64}" maxlength="64"></div>
-              <div class="col-md-4"><label class="form-label" for="user-quota">总配额 GiB</label><input id="user-quota" class="form-control" name="quota" type="number" min="0" step="0.01" value="100" required></div>
-              <div class="col-md-4"><label class="form-label" for="user-expires">到期日期 <span class="text-secondary">（上海时间零点，空为永久）</span></label><input id="user-expires" class="form-control" name="expires" type="date"></div>
-              <div class="col-md-4"><label class="form-label" for="user-reset">每月重置日 <span class="text-secondary">（0=手动，1–31，32=月末）</span></label><input id="user-reset" class="form-control" name="reset_day" type="number" min="0" max="32" value="0" required></div>
-              <div class="col-md-4 d-flex align-items-end"><div class="form-check form-switch mb-2"><input id="user-enabled" class="form-check-input" name="enabled" type="checkbox" checked><label class="form-check-label" for="user-enabled">启用用户</label></div></div>
-            </div>
-            <fieldset class="permissions"><legend>服务器 / 节点授权</legend><p class="text-secondary">按住 Ctrl 或 Command 可多选；未选择的服务器不授权。</p><div id="permissions" class="permission-grid"></div></fieldset>
-            <button class="btn btn-primary">保存用户</button>
+        <div class="modal-body">
+          <p class="text-secondary small">每台服务器需单独配置。所有服务器数据有效时，管理员订阅才会显示套餐总量。</p>
+          <div class="mb-3">
+            <label class="form-label" for="vendor-server">目标服务器</label>
+            <select class="form-select" name="server" id="vendor-server" required></select>
           </div>
-        </form>
-      </section>
-      <section id="audit-section" class="content-section">
-        <div class="section-heading"><div><span class="eyebrow">ACTIVITY</span><h2>最近操作</h2><p>最近的管理操作记录。</p></div></div>
-        <div class="card panel"><ul id="audit" class="audit-list"></ul></div>
-      </section>
-    </section>
-    <footer>Subflow <span>·</span> 中央管理平台</footer>
-  </main>
+          <div class="mb-3">
+            <label class="form-label" for="vendor-veid">VEID</label>
+            <input id="vendor-veid" class="form-control" name="veid" required inputmode="numeric" pattern="[0-9]+" placeholder="纯数字 VEID">
+          </div>
+          <label class="form-check">
+            <input class="form-check-input" type="checkbox" id="vendor-local">
+            <span class="form-check-label">由节点本机上报</span>
+            <span class="form-check-description">仅在节点已安装采集定时器时使用。保存后将移除云端密钥，等待节点上报。</span>
+          </label>
+          <div id="vendor-key-box">
+            <label class="form-label" for="vendor-key">KiwiVM API Key</label>
+            <div class="input-group input-group-flat">
+              <input id="vendor-key" class="form-control" name="api_key" type="password" required autocomplete="off" placeholder="输入新的 API Key">
+              <span class="input-group-text">
+                <button type="button" class="btn btn-link link-secondary p-0 border-0" id="toggle-vendor-key" title="显示或隐藏 API Key" aria-label="显示或隐藏 API Key">
+                  <i data-lucide="eye" class="icon"></i>
+                </button>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-link link-secondary me-auto" data-bs-dismiss="modal">取消</button>
+          <button type="submit" class="btn btn-primary" id="vendor-save">加密保存并立即采集</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="offcanvas offcanvas-end sf-user-drawer" tabindex="-1" id="user-drawer" aria-labelledby="user-heading">
+    <div class="offcanvas-header">
+      <div>
+        <h3 class="offcanvas-title" id="user-heading">创建用户</h3>
+        <div class="text-secondary small">配置全局流量上限、账期重置日与节点访问权限</div>
+      </div>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="关闭"></button>
+    </div>
+    <div class="offcanvas-body">
+      <form id="user-edit" class="vstack gap-3">
+        <div class="d-flex justify-content-between align-items-center bg-surface-secondary p-2 rounded-2">
+          <div class="form-check form-switch m-0">
+            <input id="user-enabled" class="form-check-input" name="enabled" type="checkbox" checked>
+            <label class="form-check-label fw-semibold" for="user-enabled">启用该账号</label>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost-secondary" id="reset-user-form">重置为新建模式</button>
+        </div>
+
+        <div>
+          <label class="form-label" for="user-name">用户名</label>
+          <input id="user-name" class="form-control" name="username" required pattern="[A-Za-z0-9_\-]{1,64}" maxlength="64" placeholder="字母、数字、下划线或连字符">
+        </div>
+
+        <div>
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label m-0" for="user-quota">周期总配额（GiB）</label>
+            <div class="btn-group btn-group-sm" role="group" aria-label="快捷配额预设">
+              <button type="button" class="btn btn-ghost-secondary py-0 px-2" data-quota-preset="50">50G</button>
+              <button type="button" class="btn btn-ghost-secondary py-0 px-2" data-quota-preset="100">100G</button>
+              <button type="button" class="btn btn-ghost-secondary py-0 px-2" data-quota-preset="300">300G</button>
+              <button type="button" class="btn btn-ghost-secondary py-0 px-2" data-quota-preset="1000">1000G</button>
+            </div>
+          </div>
+          <input id="user-quota" class="form-control" name="quota" type="number" min="0" step="any" value="100" required>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-sm-6">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label m-0" for="user-expires">到期日（上海零点）</label>
+              <button type="button" class="btn btn-link btn-sm p-0" id="clear-user-expires">永久</button>
+            </div>
+            <input id="user-expires" class="form-control" name="expires" type="date">
+          </div>
+          <div class="col-sm-6">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label m-0" for="user-reset">每月重置日</label>
+              <div class="d-flex gap-1">
+                <button type="button" class="btn btn-link btn-sm p-0" data-reset-preset="0">手动</button>
+                <span class="text-secondary">·</span>
+                <button type="button" class="btn btn-link btn-sm p-0" data-reset-preset="1">1日</button>
+                <span class="text-secondary">·</span>
+                <button type="button" class="btn btn-link btn-sm p-0" data-reset-preset="32">月末</button>
+              </div>
+            </div>
+            <input id="user-reset" class="form-control" name="reset_day" type="number" min="0" max="32" value="0" required>
+          </div>
+        </div>
+
+        <fieldset class="border rounded-2 p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <legend class="float-none w-auto fs-4 fw-semibold m-0 px-1">服务器与入站节点授权</legend>
+            <div class="btn-list">
+              <button type="button" class="btn btn-sm btn-ghost-primary py-0 px-2" id="perm-select-all">全选</button>
+              <button type="button" class="btn btn-sm btn-ghost-secondary py-0 px-2" id="perm-clear-all">清空</button>
+            </div>
+          </div>
+          <p class="text-secondary small mb-2">勾选“全部节点”将自动包含该服务器未来新增的入站协议；也可仅勾选指定入站标签。</p>
+          <div id="permissions" class="vstack gap-2"></div>
+        </fieldset>
+
+        <div class="d-flex gap-2 pt-2">
+          <button type="button" class="btn w-50" data-bs-dismiss="offcanvas">取消</button>
+          <button type="submit" class="btn btn-primary w-50" id="user-submit-btn">保存用户</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal modal-blur fade" id="secret-modal" tabindex="-1" aria-labelledby="secret-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-status bg-primary"></div>
+        <div class="modal-header">
+          <h3 class="modal-title" id="secret-modal-title">保存凭据</h3>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+        </div>
+        <div class="modal-body">
+          <div class="alert alert-info mb-3">
+            <div class="fw-semibold" id="secret-kind-label">请立即复制并妥善保存</div>
+            <div class="small text-secondary">可从「最近凭据」重新打开。清除、替换或刷新页面后无法再次查看。</div>
+          </div>
+          <div id="subscription-formats" class="mb-3" hidden>
+            <div class="form-label mb-2">订阅格式</div>
+            <div class="btn-list" id="format-buttons">
+              <button type="button" class="btn btn-sm active" data-sub-format="">自适应默认</button>
+              <button type="button" class="btn btn-sm" data-sub-format="clash">Clash / Mihomo</button>
+              <button type="button" class="btn btn-sm" data-sub-format="singbox">sing-box</button>
+              <button type="button" class="btn btn-sm" data-sub-format="shadowrocket">Shadowrocket 节点</button>
+              <button type="button" class="btn btn-sm" data-sub-format="surge">Surge</button>
+              <button type="button" class="btn btn-sm" data-sub-format="quantumultx">Quantumult X</button>
+              <button type="button" class="btn btn-sm" data-sub-format="universal">通用 Base64</button>
+            </div>
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label m-0" for="secret">凭据内容</label>
+              <button type="button" class="btn btn-sm btn-primary" id="copy-secret">
+                <i data-lucide="copy" class="icon me-1"></i>复制内容
+              </button>
+            </div>
+            <textarea class="form-control font-monospace" id="secret" readonly rows="4" aria-label="一次性凭据"></textarea>
+          </div>
+          <div id="shadowrocket-profile-box" class="bg-surface-secondary rounded-2 p-3" hidden>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div>
+                <div class="fw-semibold small">Shadowrocket 远程分流规则配置（公开不含密钥）</div>
+                <div class="text-secondary small font-monospace" id="sr-profile-url"></div>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="copy-sr-profile">
+                <i data-lucide="copy" class="icon me-1"></i>复制规则配置链接
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost-danger me-auto" id="clear-secret">从内存清除</button>
+          <button type="button" class="btn btn-primary" data-bs-dismiss="modal">完成</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal modal-blur fade" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-title" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-status bg-warning" id="confirm-stripe"></div>
+        <div class="modal-body text-center py-4">
+          <span class="avatar avatar-lg bg-amber-lt text-amber mb-3" id="confirm-icon-wrap">
+            <i data-lucide="alert-triangle" class="icon"></i>
+          </span>
+          <h3 id="confirm-title">确认操作</h3>
+          <div class="text-secondary small" id="confirm-body"></div>
+        </div>
+        <div class="modal-footer">
+          <div class="w-100 row g-2">
+            <div class="col"><button type="button" class="btn w-100" data-bs-dismiss="modal">取消</button></div>
+            <div class="col"><button type="button" class="btn btn-warning w-100" id="confirm-accept">确认执行</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toast-host"></div>
 </body>
 </html>

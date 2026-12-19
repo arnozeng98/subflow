@@ -28,13 +28,14 @@ test("Pages entry bundles into a self-contained browser ESM worker", async () =>
 	assert.ok(Object.values(result.metafile.outputs).every((entry) => entry.imports.length === 0));
 });
 
-test("admin CSS bundles Bootstrap without a remote stylesheet dependency", async () => {
+test("admin CSS bundles Tabler without a remote stylesheet dependency", async () => {
 	const result = await build({
 		entryPoints: [fileURLToPath(new URL("../admin/admin.css", import.meta.url))],
 		bundle: true, write: false, metafile: true,
 	});
 	assert.match(result.outputFiles[0]?.text || "", /\.form-control\s*\{/);
 	assert.match(result.outputFiles[0]?.text || "", /\.table-responsive\s*\{/);
+	assert.ok(Object.keys(result.metafile.inputs).some(path => path.includes("@tabler/core/")));
 	assert.ok(Object.values(result.metafile.outputs).every((entry) =>
 		entry.imports.every((item) => item.kind === "url-token" && item.path.startsWith("data:"))));
 });

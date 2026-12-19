@@ -9,6 +9,7 @@
 
 // 公共路由约定：用户名是短、不透露业务含义、且对文件系统/URL 安全的。
 export const USERNAME_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+export const PROFILE_TITLE = "阿诺订阅";
 
 // 在格式协商与分发过程中通用的客户端格式规范标识符。
 export const FORMAT = Object.freeze({

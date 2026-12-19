@@ -44,9 +44,13 @@ func build(version, output string) error {
 		filepath.Join("cloudflare", "dist", "index.html"),
 		filepath.Join("cloudflare", "dist", "admin.js"),
 		filepath.Join("cloudflare", "dist", "admin.css"),
+		filepath.Join("cloudflare", "dist", "profiles", "shadowrocket.conf"),
+		filepath.Join("cloudflare", "profiles", "shadowrocket.conf"),
 		filepath.Join("contracts", "raw.schema.json"),
 		filepath.Join("contracts", "fixtures", "raw-alice.json"),
 		filepath.Join("deploy", "install.sh"),
+		filepath.Join("deploy", "subflow-traffic.service"),
+		filepath.Join("deploy", "subflow-traffic.timer"),
 	}
 	err := filepath.WalkDir("cloudflare", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {

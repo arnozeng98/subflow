@@ -352,7 +352,7 @@ func (a *app) uninstall(ctx context.Context, kernel, yes bool) error {
 		return err
 	}
 	return a.transaction(ctx, func(t *transaction) error {
-		names := []string{"subflow.service", "subflow-agent.service", "subflow-cloudflared.service", "subflow-sync.timer", "subflow-maintenance.timer", "subflow-sync.service", "subflow-maintenance.service"}
+		names := []string{"subflow-traffic.timer", "subflow-traffic.service", "subflow.service", "subflow-agent.service", "subflow-cloudflared.service", "subflow-sync.timer", "subflow-maintenance.timer", "subflow-sync.service", "subflow-maintenance.service"}
 		if kernel {
 			names = []string{"sing-box.service", "subflow-agent.service", "subflow-sync.timer", "subflow-maintenance.timer"}
 		}

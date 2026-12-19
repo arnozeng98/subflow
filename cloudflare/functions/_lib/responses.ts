@@ -5,7 +5,8 @@
  * 每一条代码路径上保持一致。
  */
 
-import { CONTENT_TYPE } from "./constants.js";
+import { CONTENT_TYPE, PROFILE_TITLE } from "./constants.js";
+import { base64NoWrap } from "./links.js";
 
 const SECURITY_HEADERS = Object.freeze({
 	"x-content-type-options": "nosniff",
@@ -16,13 +17,14 @@ export function subscriptionResponse(body: string, contentType?: string, cacheCo
 	const headers: Record<string, string> = {
 		"content-type": contentType || CONTENT_TYPE.PLAIN,
 		"cache-control": cacheControl || "no-store",
+		"content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(PROFILE_TITLE)}`,
+		"profile-title": `base64:${base64NoWrap(PROFILE_TITLE)}`,
+		"profile-update-interval": "24",
 		...SECURITY_HEADERS,
 	};
 	if (userinfo) {
 		// Shadowrocket、Clash Verge 等客户端会读取的标准配额/到期计量头。
 		headers["Subscription-Userinfo"] = userinfo;
-		// 许多客户端同样会遵循这个常见的订阅配置更新提示头。
-		headers["Profile-Update-Interval"] = "24";
 	}
 	return new Response(body, {
 		status: 200,

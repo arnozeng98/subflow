@@ -19,10 +19,13 @@ Its accounting identity and historical reservations remain for safety; they are
 not reassigned. Stop the VPS service before retiring it, because an offline node
 cannot receive instant revocation. Rejoining requires a new server identity.
 
-The management page provides a responsive overview, server and user forms, and
-recent operations. It follows the device's light or dark appearance. Its
-Bootstrap styles are bundled locally; the browser does not need a third-party
-CDN to render the interface.
+Subflow Console (`/manage`) has searchable node, member and activity tabs.
+On phones and tablets, rows become labelled cards. The user drawer
+supports individual node grants or all current and future nodes on a server.
+The latest credential can be reopened until cleared, replaced or the page is
+reloaded. Selecting a subscription format does not rotate the link. The theme
+defaults to the system setting; light and dark overrides last for the page
+session. Tabler and Lucide are bundled locally without a third-party CDN.
 
 ## Domain preparation
 
@@ -165,17 +168,15 @@ fleets, not an unbounded commercial multi-tenant service.
 
 ## Bandwagon statistics
 
-Configure a VEID and KiwiVM API key per server in the UI. Keys are AES-GCM
-encrypted with server-specific associated data. Only the central Worker calls
-`POST https://api.64clouds.com/v1/getServiceInfo`; no credentials appear in URLs.
+By default, configure a VEID and KiwiVM API key per server in the UI. Cloud
+collection uses AES-GCM with server-specific associated data. Both collection
+modes call `POST https://api.64clouds.com/v1/getServiceInfo` without URL credentials.
 
 The adapter requires `error=0`, `plan_monthly_data`, `data_counter`,
 `monthly_data_multiplier`, and `data_next_reset`. It scales both byte fields by
 the provider multiplier, preserves the multiplier/reset time, and rejects
 missing, negative or unsafe values. This follows the available mirrored KiwiVM
-field descriptions; direct official-document retrieval and live account comparison
-were not available during implementation. **Compare one live response against
-the KiwiVM panel before treating these values as billing-verified.**
+field descriptions. Check the multiplier against the KiwiVM panel for your plan.
 
 Saving credentials in the UI immediately attempts collection and displays a safe
 diagnostic on failure (provider error code, HTTP status, invalid response fields,
@@ -191,7 +192,39 @@ Other users' subscriptions do not depend on the vendor API. Current vendor balan
 they are not interchangeable credit between servers. Over-quota servers contribute
 zero remaining, never a negative amount that reduces another server's balance.
 
+### Optional node collection
+
+If Worker requests return HTTP 403, check the provider's access policy. For an
+authorized VPS with an enrolled agent and systemd encrypted credentials, run
+the collector on the VPS instead. Use a dedicated read-only key if available.
+Supply one JSON object with string fields `veid` and `api_key` from a protected
+file or secret manager on standard input, not via command arguments or logs.
+As root, from the extracted release directory:
+
+```sh
+umask 077
+systemd-creds encrypt --name=kiwivm - /etc/subflow/kiwivm.cred
+install -m 0644 deploy/subflow-traffic.service deploy/subflow-traffic.timer /etc/systemd/system/
+systemctl daemon-reload
+```
+
+In Console, select the matching server and VEID, enable **由节点本机上报**
+and save. This removes the cloud key and resets the old measurements. Then run
+`systemctl enable --now subflow-traffic.timer` and verify the first report with
+`systemctl start subflow-traffic.service` and the Console. Every ten minutes
+`subflow agent traffic --credentials-file FILE` reads the decrypted systemd
+credential and posts only the VEID and billing fields (or a failure flag) to
+`/agent/traffic` with that server's agent identity. This mode trusts the node's
+measurements; they cannot grant user quota. To revert, disable the timer,
+remove the local credential and save the cloud key again. Remove the local
+credential separately when retiring a node; uninstall preserves user data.
+
 ## Subscriptions and readiness
+
+Successful responses advertise **阿诺订阅** via UTF-8 `Content-Disposition`
+and Base64 `Profile-Title`, independently of traffic availability. Clients may
+retain an existing local name: edit the profile name in Clash Verge or the
+subscription Remarks in Shadowrocket. No token rotation is needed.
 
 Set each server's display name to its country flag and hostname to label nodes
 without an IP address. A server with one node uses this name directly; multiple

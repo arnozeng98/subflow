@@ -1,5 +1,5 @@
 import { admin, resetDue } from "./admin.js";
-import { collectServer } from "./bandwagon.js";
+import { collectServer, reportTraffic } from "./bandwagon.js";
 import { bearer, matches } from "./security.js";
 import { enroll, synchronize } from "./sync.js";
 import { subscription } from "./subscription.js";
@@ -31,6 +31,7 @@ export default {
 			}
 			if (path === "/agent/enroll" && request.method === "POST") return await enroll(request, env, now);
 			if (path === "/agent/sync" && request.method === "POST") return await synchronize(request, env, now);
+			if (path === "/agent/traffic" && request.method === "POST") return await reportTraffic(request, env, now);
 			const match = /^\/s\/([a-f0-9]{64})$/.exec(path);
 			if (match?.[1] && request.method === "GET") return await subscription(request, env, match[1], now);
 			throw new HTTPError(404, "not found");

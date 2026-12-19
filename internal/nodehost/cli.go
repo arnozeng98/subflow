@@ -59,6 +59,7 @@ const Help = `Subflow 原生节点管理
   system prepare-restart             先计量再停核，持久暂停；升级后 system start 恢复
   agent enroll --url https://HOST --token-file FILE
   agent sync
+  agent traffic --credentials-file FILE  从本机采集 KiwiVM 套餐用量
   agent run                          5 秒计量/配额执行，60 秒中央同步
   sync                               独立模式执行维护；已注册时同步中央
   service ACTION                     system ACTION 的别名
@@ -309,7 +310,7 @@ func (h *host) run(ctx context.Context, args []string) error {
 		return err
 	case "agent":
 		if len(args) < 2 {
-			return errors.New("agent requires enroll|sync|run")
+			return errors.New("agent requires enroll|sync|traffic|run")
 		}
 		switch args[1] {
 		case "enroll":
@@ -325,6 +326,13 @@ func (h *host) run(ctx context.Context, args []string) error {
 				return errors.New("unexpected arguments")
 			}
 			return h.sync(ctx)
+		case "traffic":
+			f := h.flags("agent traffic")
+			file := f.String("credentials-file", "", "private KiwiVM credential file")
+			if err := parseFlags(f, args[2:]); err != nil {
+				return err
+			}
+			return h.reportTraffic(ctx, *file)
 		case "run":
 			if len(args) != 2 {
 				return errors.New("unexpected arguments")

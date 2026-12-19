@@ -24,15 +24,25 @@ await writeFile(new URL("./dist/_routes.json", import.meta.url),
 	JSON.stringify({ version: 1, include: ["/*"], exclude: [] }) + "\n");
 await writeFile(new URL("./dist/404.html", import.meta.url),
 	"<!doctype html><html lang=\"en\"><title>Not Found</title><h1>Not Found</h1></html>\n");
+const [popperLicense, lucideLicense] = await Promise.all([
+	readFile(new URL("../node_modules/@popperjs/core/LICENSE.md", import.meta.url), "utf8"),
+	readFile(new URL("../node_modules/lucide/LICENSE", import.meta.url), "utf8"),
+]);
+// Tabler ships MIT banners but no separate license file. Share the MIT text with Popper.
+const mitNotice = `Tabler, Bootstrap and Popper — MIT
+Copyright 2011-2026 The Bootstrap Authors
+Copyright 2011-2026 Twitter, Inc.
+${popperLicense}`;
 await build({
 	entryPoints: [fileURLToPath(new URL("./admin/client.ts", import.meta.url))],
-	outfile: join(outdir, "admin.js"), bundle: true, format: "esm", platform: "browser", target: "es2022",
+	outfile: join(outdir, "admin.js"), bundle: true, minify: true, legalComments: "eof",
+	format: "esm", platform: "browser", target: "es2022",
+	footer: { js: `/*\n${mitNotice}\n---\n${lucideLicense}\n*/` },
 });
-const bootstrapLicense = await readFile(new URL("../node_modules/bootstrap/LICENSE", import.meta.url), "utf8");
 await build({
 	entryPoints: [fileURLToPath(new URL("./admin/admin.css", import.meta.url))],
-	outfile: join(outdir, "admin.css"), bundle: true,
-	footer: { css: `/*\n${bootstrapLicense}\n*/` },
+	outfile: join(outdir, "admin.css"), bundle: true, minify: true, legalComments: "eof",
+	footer: { css: `/*\n${mitNotice}\n*/` },
 });
 await copyFile(new URL("./admin/index.html", import.meta.url), join(outdir, "index.html"));
 await mkdir(join(outdir, "profiles"), { recursive: true });

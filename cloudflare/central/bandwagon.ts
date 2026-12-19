@@ -1,5 +1,6 @@
 import { isRecord } from "../functions/_lib/types.js";
-import { decrypt } from "./security.js";
+import { bearer, body, decrypt, hash } from "./security.js";
+import { HTTPError, json, text } from "./types.js";
 import type { CentralEnv, ServerRow } from "./types.js";
 
 export interface VendorTraffic {
@@ -41,6 +42,38 @@ export function parseTraffic(value: unknown): VendorTraffic {
 	return { total, used, reset, multiplier };
 }
 
+async function saveTraffic(env: CentralEnv, server: ServerRow, traffic: VendorTraffic, now: number) {
+	if (traffic.reset <= now) throw new VendorError("KiwiVM 返回的账期已过期，请稍后重新采集。");
+	return env.DB.prepare(`UPDATE servers SET vendor_total=?,vendor_used=?,vendor_reset=?,
+		vendor_multiplier=?,vendor_updated=?,vendor_error=NULL
+		WHERE id=? AND retired=0 AND veid=? AND vendor_secret IS ?`)
+		.bind(traffic.total, traffic.used, traffic.reset, traffic.multiplier, now, server.id, server.veid, server.vendor_secret).run();
+}
+
+export async function reportTraffic(request: Request, env: CentralEnv, now: number) {
+	const id = text(request.headers.get("x-subflow-server"), "server id");
+	const server = await env.DB.prepare("SELECT * FROM servers WHERE id=? AND agent_hash=? AND retired=0")
+		.bind(id, await hash(bearer(request))).first<ServerRow>();
+	if (!server) throw new HTTPError(401, "invalid agent");
+	const data = await body(request);
+	if (!server.veid || server.vendor_secret !== null || data.veid !== server.veid) {
+		throw new HTTPError(409, "节点采集未启用或 VEID 不匹配。");
+	}
+	if (data.failed === true) {
+		await env.DB.prepare("UPDATE servers SET vendor_error=? WHERE id=? AND retired=0 AND veid=? AND vendor_secret IS NULL")
+			.bind("节点采集失败，请检查本机 KiwiVM 配置与服务日志。", id, server.veid).run();
+		return json({ ok: true });
+	}
+	try {
+		const result = await saveTraffic(env, server, parseTraffic(data), now);
+		if (!result.meta.changes) throw new HTTPError(409, "服务器配置已变更。");
+	} catch (error) {
+		if (error instanceof VendorError) throw new HTTPError(400, error.message);
+		throw error;
+	}
+	return json({ ok: true });
+}
+
 export async function collectServer(env: CentralEnv, server: ServerRow, now: number): Promise<void> {
 	if (!server.veid || !server.vendor_secret) return;
 	let phase = "credential";
@@ -49,10 +82,12 @@ export async function collectServer(env: CentralEnv, server: ServerRow, now: num
 		phase = "request";
 		const response = await fetch("https://api.64clouds.com/v1/getServiceInfo", {
 			method: "POST",
+			headers: { "user-agent": "Subflow/1.0 (KiwiVM traffic monitor)", accept: "application/json, text/plain" },
 			body: new URLSearchParams({ veid: server.veid, api_key: apiKey }),
 			redirect: "manual",
 			signal: AbortSignal.timeout(15000),
 		});
+		if (response.status === 403) throw new VendorError("KiwiVM HTTP 403：供应商拒绝请求，请核对 API 访问限制和采集端出口。");
 		if (!response.ok) throw new VendorError(`KiwiVM HTTP ${response.status}; check provider availability and API access restrictions`);
 		phase = "decode";
 		const raw = await response.text();
@@ -62,9 +97,7 @@ export async function collectServer(env: CentralEnv, server: ServerRow, now: num
 		catch { throw new VendorError("KiwiVM returned invalid JSON; provider may be unavailable or blocking the request"); }
 		const traffic = parseTraffic(value);
 		phase = "persistence";
-		await env.DB.prepare(`UPDATE servers SET vendor_total=?,vendor_used=?,vendor_reset=?,
-			vendor_multiplier=?,vendor_updated=?,vendor_error=NULL WHERE id=? AND vendor_secret=?`)
-			.bind(traffic.total, traffic.used, traffic.reset, traffic.multiplier, now, server.id, server.vendor_secret).run();
+		await saveTraffic(env, server, traffic, now);
 	} catch (error) {
 		// Provider bodies and transport URLs can contain credentials; never persist them.
 		console.error("Bandwagon collection failed", { server: server.id, phase, errorType: error instanceof Error ? error.name : "unknown" });
