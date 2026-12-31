@@ -9,7 +9,14 @@
 
 import { CONTENT_TYPE, PROTOCOL } from "../constants.js";
 import type { Config, Node, Subscription } from "../types.js";
-import { nodeNames, yamlQuote } from "./shared.js";
+import {
+	MICROSOFT_DIRECT_SUFFIXES,
+	MICROSOFT_PROXY_SUFFIXES,
+	TEAMS_MEDIA_IPV4,
+	TEAMS_MEDIA_IPV6,
+	nodeNames,
+	yamlQuote,
+} from "./shared.js";
 
 /** 为单个代理节点构造内联的 YAML 映射；若协议不受支持则返回 ""。 */
 function proxyLine(node: Node) {
@@ -95,7 +102,7 @@ function proxyGroupsBlock(names: string[]) {
 		group("♻️ 自动选择", "url-test", names, urlTestExtra),
 		group("🌍 国外媒体", "select", ["🚀 节点选择", "♻️ 自动选择", "🎯 全球直连", ...names]),
 		group("📲 电报信息", "select", ["🚀 节点选择", "🎯 全球直连", ...names]),
-		group("Ⓜ️ 微软服务", "select", ["🎯 全球直连", "🚀 节点选择", ...names]),
+		group("Ⓜ️ 微软服务", "select", ["🚀 节点选择", "🎯 全球直连", ...names]),
 		group("🍎 苹果服务", "select", ["🎯 全球直连", "🚀 节点选择", ...names]),
 		group("🎯 全球直连", "select", ["DIRECT", "REJECT"]),
 		group("🛑 全球拦截", "select", ["REJECT", "DIRECT"]),
@@ -143,6 +150,10 @@ const RULES = [
 	"RULE-SET,applications,🎯 全球直连",
 	"RULE-SET,private,🎯 全球直连",
 	"RULE-SET,reject,🛑 全球拦截",
+	...MICROSOFT_DIRECT_SUFFIXES.map((suffix) => `DOMAIN-SUFFIX,${suffix},🎯 全球直连`),
+	...MICROSOFT_PROXY_SUFFIXES.map((suffix) => `DOMAIN-SUFFIX,${suffix},Ⓜ️ 微软服务`),
+	...TEAMS_MEDIA_IPV4.map((cidr) => `IP-CIDR,${cidr},🎯 全球直连,no-resolve`),
+	...TEAMS_MEDIA_IPV6.map((cidr) => `IP-CIDR6,${cidr},🎯 全球直连,no-resolve`),
 	"RULE-SET,icloud,🍎 苹果服务",
 	"RULE-SET,apple,🍎 苹果服务",
 	"RULE-SET,google,🚀 节点选择",

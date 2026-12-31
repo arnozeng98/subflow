@@ -58,6 +58,27 @@ All sources are environment variables (see
   sing-box, the override JSON's `outbounds` array is replaced with the generated
   outbounds.
 
+## Microsoft services
+
+All formats emit the same built-in Microsoft rules, defined once in
+[templates/shared.ts](../cloudflare/functions/_lib/templates/shared.ts) and
+mirrored in [profiles/shadowrocket.conf](../cloudflare/profiles/shadowrocket.conf).
+They target global Microsoft 365, not the 21Vianet-operated China cloud. They
+run ahead of the community lists, in this order:
+
+1. **Download CDNs → direct.** This covers Windows Update, Office installers and
+   `download.microsoft.com`, which have domestic CDN nodes.
+2. **Other Microsoft 365 → `Ⓜ️ 微软服务`, which defaults to proxy.** This covers
+   sign-in, Outlook, OneDrive/SharePoint, and Teams chat and files. Direct access
+   crosses congested cross-border links. Shadowrocket uses `PROXY` directly.
+3. **Teams real-time media IPs → direct.** These are `52.112.0.0/14`,
+   `52.122.0.0/15` and `2603:1063::/38`. Microsoft routes this traffic over an
+   optimized carrier path in China; see
+   [Microsoft's guidance](https://learn.microsoft.com/microsoft-365/networking/microsoft-365-networking-china).
+
+Teams signaling still uses domain-based connections, so it matches step 2 before
+the IP rules. Users can switch `Ⓜ️ 微软服务` back to direct in the client.
+
 ## Defaults
 
 The default source bases are defined once in

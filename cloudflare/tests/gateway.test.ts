@@ -34,7 +34,7 @@ test("all six output formats match reviewed fixtures", async (t) => {
 				const document: unknown = JSON.parse(result.body);
 				assert.ok(isJsonObject(document));
 				assert.ok(Array.isArray(document.outbounds));
-				assert.equal(document.outbounds.length, 12);
+				assert.equal(document.outbounds.length, 13);
 			}
 		});
 	}

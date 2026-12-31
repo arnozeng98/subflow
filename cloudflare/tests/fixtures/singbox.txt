@@ -231,6 +231,15 @@
       }
     },
     {
+      "type": "selector",
+      "tag": "Ⓜ️ 微软服务",
+      "outbounds": [
+        "🚀 节点选择",
+        "direct"
+      ],
+      "default": "🚀 节点选择"
+    },
+    {
       "type": "direct",
       "tag": "direct"
     },
@@ -293,6 +302,54 @@
       {
         "clash_mode": "global",
         "outbound": "🚀 节点选择"
+      },
+      {
+        "domain_suffix": [
+          "windowsupdate.com",
+          "update.microsoft.com",
+          "delivery.mp.microsoft.com",
+          "download.microsoft.com",
+          "officecdn.microsoft.com",
+          "officecdn-microsoft-com.akamaized.net",
+          "c2r.ts.cdn.office.net",
+          "download.visualstudio.microsoft.com"
+        ],
+        "outbound": "direct"
+      },
+      {
+        "domain_suffix": [
+          "microsoft.com",
+          "microsoftonline.com",
+          "microsoftonline-p.com",
+          "msftauth.net",
+          "msauth.net",
+          "msftauthimages.net",
+          "msauthimages.net",
+          "live.com",
+          "live.net",
+          "office.com",
+          "office.net",
+          "office365.com",
+          "outlook.com",
+          "sharepoint.com",
+          "onedrive.com",
+          "1drv.com",
+          "1drv.ms",
+          "skype.com",
+          "lync.com",
+          "microsoftteams.com",
+          "windows.com",
+          "windows.net"
+        ],
+        "outbound": "Ⓜ️ 微软服务"
+      },
+      {
+        "ip_cidr": [
+          "52.112.0.0/14",
+          "52.122.0.0/15",
+          "2603:1063::/38"
+        ],
+        "outbound": "direct"
       },
       {
         "rule_set": [

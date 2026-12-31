@@ -9,6 +9,12 @@
 
 import { CONTENT_TYPE, PROTOCOL } from "../constants.js";
 import type { Config, Node, Subscription } from "../types.js";
+import {
+	MICROSOFT_DIRECT_SUFFIXES,
+	MICROSOFT_PROXY_SUFFIXES,
+	TEAMS_MEDIA_IPV4,
+	TEAMS_MEDIA_IPV6,
+} from "./shared.js";
 
 /** 构造单条 Surge proxy 行；若 Surge 无法表达该节点则返回 ""。 */
 function proxyLine(node: Node) {
@@ -61,7 +67,7 @@ export function generateSurge(nodes: Node[], config: Config): Subscription {
 		`♻️ 自动选择 = url-test, ${autoMembers}, url = http://www.gstatic.com/generate_204, interval = 300, tolerance = 50`,
 		`📲 电报信息 = select, 🚀 节点选择, DIRECT, ${autoMembers}`,
 		`🍎 苹果服务 = select, DIRECT, 🚀 节点选择`,
-		`Ⓜ️ 微软服务 = select, DIRECT, 🚀 节点选择`,
+		`Ⓜ️ 微软服务 = select, 🚀 节点选择, DIRECT`,
 		`🛑 全球拦截 = select, REJECT, DIRECT`,
 		`🎯 全球直连 = select, DIRECT, 🚀 节点选择`,
 		`🐟 漏网之鱼 = select, 🚀 节点选择, DIRECT`,
@@ -71,6 +77,10 @@ export function generateSurge(nodes: Node[], config: Config): Subscription {
 		"[Rule]",
 		ruleSet(base, platform, "Advertising", "🛑 全球拦截"),
 		ruleSet(base, platform, "Apple", "🍎 苹果服务"),
+		...MICROSOFT_DIRECT_SUFFIXES.map((suffix) => `DOMAIN-SUFFIX,${suffix},🎯 全球直连`),
+		...MICROSOFT_PROXY_SUFFIXES.map((suffix) => `DOMAIN-SUFFIX,${suffix},Ⓜ️ 微软服务`),
+		...TEAMS_MEDIA_IPV4.map((cidr) => `IP-CIDR,${cidr},🎯 全球直连,no-resolve`),
+		...TEAMS_MEDIA_IPV6.map((cidr) => `IP-CIDR6,${cidr},🎯 全球直连,no-resolve`),
 		ruleSet(base, platform, "Microsoft", "Ⓜ️ 微软服务"),
 		ruleSet(base, platform, "Telegram", "📲 电报信息"),
 		ruleSet(base, platform, "Google", "🚀 节点选择"),

@@ -86,8 +86,8 @@ proxy-groups:
   - name: Ⓜ️ 微软服务
     type: select
     proxies:
-      - "🎯 全球直连"
       - "🚀 节点选择"
+      - "🎯 全球直连"
       - "東京"
       - "osaka"
       - "cdn"
@@ -215,6 +215,39 @@ rules:
   - RULE-SET,applications,🎯 全球直连
   - RULE-SET,private,🎯 全球直连
   - RULE-SET,reject,🛑 全球拦截
+  - DOMAIN-SUFFIX,windowsupdate.com,🎯 全球直连
+  - DOMAIN-SUFFIX,update.microsoft.com,🎯 全球直连
+  - DOMAIN-SUFFIX,delivery.mp.microsoft.com,🎯 全球直连
+  - DOMAIN-SUFFIX,download.microsoft.com,🎯 全球直连
+  - DOMAIN-SUFFIX,officecdn.microsoft.com,🎯 全球直连
+  - DOMAIN-SUFFIX,officecdn-microsoft-com.akamaized.net,🎯 全球直连
+  - DOMAIN-SUFFIX,c2r.ts.cdn.office.net,🎯 全球直连
+  - DOMAIN-SUFFIX,download.visualstudio.microsoft.com,🎯 全球直连
+  - DOMAIN-SUFFIX,microsoft.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,microsoftonline.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,microsoftonline-p.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,msftauth.net,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,msauth.net,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,msftauthimages.net,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,msauthimages.net,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,live.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,live.net,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,office.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,office.net,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,office365.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,outlook.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,sharepoint.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,onedrive.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,1drv.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,1drv.ms,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,skype.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,lync.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,microsoftteams.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,windows.com,Ⓜ️ 微软服务
+  - DOMAIN-SUFFIX,windows.net,Ⓜ️ 微软服务
+  - IP-CIDR,52.112.0.0/14,🎯 全球直连,no-resolve
+  - IP-CIDR,52.122.0.0/15,🎯 全球直连,no-resolve
+  - IP-CIDR6,2603:1063::/38,🎯 全球直连,no-resolve
   - RULE-SET,icloud,🍎 苹果服务
   - RULE-SET,apple,🍎 苹果服务
   - RULE-SET,google,🚀 节点选择

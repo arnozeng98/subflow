@@ -6,6 +6,11 @@ import { join } from "node:path";
 import { readFile } from "node:fs/promises";
 import worker from "../worker.js";
 import type { WorkerEnv } from "../worker.js";
+import {
+	MICROSOFT_DIRECT_SUFFIXES,
+	MICROSOFT_PROXY_SUFFIXES,
+	TEAMS_MEDIA_IPV4,
+} from "../functions/_lib/templates/shared.js";
 import { env, raw } from "./fixture.js";
 
 test("Pages entry bundles into a self-contained browser ESM worker", async () => {
@@ -136,6 +141,16 @@ test("Shadowrocket routing keeps local exceptions ahead of community lists and p
 	assert.ok(rule("DOMAIN,images-cn.ssl-images-amazon.com,DIRECT") < telegram);
 	assert.ok(rule("DOMAIN-SUFFIX,apple.com,DIRECT") < telegram);
 	assert.ok(telegram < china && china < proxy);
+	const microsoftDownload = rule("DOMAIN-SUFFIX,windowsupdate.com,DIRECT");
+	const teamsMedia = rule("IP-CIDR,52.112.0.0/14,DIRECT,no-resolve");
+	assert.ok(teamsMedia < telegram);
+	assert.ok(!rules.includes("DOMAIN-SUFFIX,microsoft.com,DIRECT"));
+	const microsoftRules = [
+		...MICROSOFT_DIRECT_SUFFIXES.map((suffix) => `DOMAIN-SUFFIX,${suffix},DIRECT`),
+		...MICROSOFT_PROXY_SUFFIXES.map((suffix) => `DOMAIN-SUFFIX,${suffix},PROXY`),
+		...TEAMS_MEDIA_IPV4.map((cidr) => `IP-CIDR,${cidr},DIRECT,no-resolve`),
+	];
+	assert.deepEqual(rules.slice(microsoftDownload, teamsMedia + TEAMS_MEDIA_IPV4.length), microsoftRules);
 	assert.ok(proxy < rule("GEOIP,CN,DIRECT"));
 	assert.equal(rule("FINAL,PROXY"), rules.length - 1);
 	assert.ok(!rules.some((line) => line.startsWith("DOMAIN-KEYWORD,aka,")));

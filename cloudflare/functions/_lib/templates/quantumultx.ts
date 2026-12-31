@@ -8,6 +8,12 @@
 
 import { CONTENT_TYPE, PROTOCOL } from "../constants.js";
 import type { Config, Node, Subscription } from "../types.js";
+import {
+	MICROSOFT_DIRECT_SUFFIXES,
+	MICROSOFT_PROXY_SUFFIXES,
+	TEAMS_MEDIA_IPV4,
+	TEAMS_MEDIA_IPV6,
+} from "./shared.js";
 
 /** 构造单条 Quantumult X server 定义行；若协议不受支持则返回 ""。 */
 function serverLine(node: Node) {
@@ -47,6 +53,7 @@ export function generateQuantumultX(nodes: Node[], config: Config): Subscription
 		"static=🚀 节点选择, 🎯 全球直连, server-tag-regex=.*",
 		"static=📲 电报信息, 🚀 节点选择, 🎯 全球直连",
 		"static=🍎 苹果服务, 🎯 全球直连, 🚀 节点选择",
+		"static=Ⓜ️ 微软服务, 🚀 节点选择, 🎯 全球直连",
 		"static=🛑 全球拦截, reject, direct",
 		"static=🐟 漏网之鱼, 🚀 节点选择, 🎯 全球直连",
 	].join("\n");
@@ -61,7 +68,15 @@ export function generateQuantumultX(nodes: Node[], config: Config): Subscription
 		filterRemote(base, "ChinaMax", "🎯 全球直连"),
 	].join("\n");
 
-	const filterLocal = ["[filter_local]", "geoip, cn, 🎯 全球直连", "final, 🐟 漏网之鱼"].join("\n");
+	const filterLocal = [
+		"[filter_local]",
+		...MICROSOFT_DIRECT_SUFFIXES.map((suffix) => `host-suffix, ${suffix}, 🎯 全球直连`),
+		...MICROSOFT_PROXY_SUFFIXES.map((suffix) => `host-suffix, ${suffix}, Ⓜ️ 微软服务`),
+		...TEAMS_MEDIA_IPV4.map((cidr) => `ip-cidr, ${cidr}, 🎯 全球直连`),
+		...TEAMS_MEDIA_IPV6.map((cidr) => `ip6-cidr, ${cidr}, 🎯 全球直连`),
+		"geoip, cn, 🎯 全球直连",
+		"final, 🐟 漏网之鱼",
+	].join("\n");
 
 	const general = [
 		"[general]",

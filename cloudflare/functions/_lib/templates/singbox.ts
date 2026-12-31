@@ -9,6 +9,12 @@
 import { CONTENT_TYPE, PROTOCOL } from "../constants.js";
 import { isJsonObject } from "../types.js";
 import type { Config, Node, Subscription } from "../types.js";
+import {
+	MICROSOFT_DIRECT_SUFFIXES,
+	MICROSOFT_PROXY_SUFFIXES,
+	TEAMS_MEDIA_IPV4,
+	TEAMS_MEDIA_IPV6,
+} from "./shared.js";
 
 interface TlsOptions {
 	reality?: { publicKey: string; shortId: string };
@@ -197,6 +203,7 @@ export function generateSingbox(nodes: Node[], config: Config, baseTemplate?: st
 				tolerance: 50,
 			},
 			...outbounds,
+			{ type: "selector", tag: "Ⓜ️ 微软服务", outbounds: ["🚀 节点选择", "direct"], default: "🚀 节点选择" },
 			{ type: "direct", tag: "direct" },
 			{ type: "block", tag: "block" },
 			{ type: "dns", tag: "dns-out" },
@@ -214,6 +221,9 @@ export function generateSingbox(nodes: Node[], config: Config, baseTemplate?: st
 				{ rule_set: "geosite-category-ads-all", outbound: "block" },
 				{ clash_mode: "direct", outbound: "direct" },
 				{ clash_mode: "global", outbound: "🚀 节点选择" },
+				{ domain_suffix: MICROSOFT_DIRECT_SUFFIXES, outbound: "direct" },
+				{ domain_suffix: MICROSOFT_PROXY_SUFFIXES, outbound: "Ⓜ️ 微软服务" },
+				{ ip_cidr: [...TEAMS_MEDIA_IPV4, ...TEAMS_MEDIA_IPV6], outbound: "direct" },
 				{ rule_set: ["geoip-cn", "geosite-cn"], outbound: "direct" },
 				{ rule_set: "geosite-geolocation-!cn", outbound: "🚀 节点选择" },
 			],

@@ -17,6 +17,7 @@ anytls=203.0.113.10:8443, password=anytls-test, over-tls=true, tls-host=anytls.e
 static=🚀 节点选择, 🎯 全球直连, server-tag-regex=.*
 static=📲 电报信息, 🚀 节点选择, 🎯 全球直连
 static=🍎 苹果服务, 🎯 全球直连, 🚀 节点选择
+static=Ⓜ️ 微软服务, 🚀 节点选择, 🎯 全球直连
 static=🛑 全球拦截, reject, direct
 static=🐟 漏网之鱼, 🚀 节点选择, 🎯 全球直连
 
@@ -29,6 +30,39 @@ https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/QuantumultX
 https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/QuantumultX/ChinaMax/ChinaMax.list, tag=ChinaMax, force-policy=🎯 全球直连, update-interval=86400, opt-parser=true, enabled=true
 
 [filter_local]
+host-suffix, windowsupdate.com, 🎯 全球直连
+host-suffix, update.microsoft.com, 🎯 全球直连
+host-suffix, delivery.mp.microsoft.com, 🎯 全球直连
+host-suffix, download.microsoft.com, 🎯 全球直连
+host-suffix, officecdn.microsoft.com, 🎯 全球直连
+host-suffix, officecdn-microsoft-com.akamaized.net, 🎯 全球直连
+host-suffix, c2r.ts.cdn.office.net, 🎯 全球直连
+host-suffix, download.visualstudio.microsoft.com, 🎯 全球直连
+host-suffix, microsoft.com, Ⓜ️ 微软服务
+host-suffix, microsoftonline.com, Ⓜ️ 微软服务
+host-suffix, microsoftonline-p.com, Ⓜ️ 微软服务
+host-suffix, msftauth.net, Ⓜ️ 微软服务
+host-suffix, msauth.net, Ⓜ️ 微软服务
+host-suffix, msftauthimages.net, Ⓜ️ 微软服务
+host-suffix, msauthimages.net, Ⓜ️ 微软服务
+host-suffix, live.com, Ⓜ️ 微软服务
+host-suffix, live.net, Ⓜ️ 微软服务
+host-suffix, office.com, Ⓜ️ 微软服务
+host-suffix, office.net, Ⓜ️ 微软服务
+host-suffix, office365.com, Ⓜ️ 微软服务
+host-suffix, outlook.com, Ⓜ️ 微软服务
+host-suffix, sharepoint.com, Ⓜ️ 微软服务
+host-suffix, onedrive.com, Ⓜ️ 微软服务
+host-suffix, 1drv.com, Ⓜ️ 微软服务
+host-suffix, 1drv.ms, Ⓜ️ 微软服务
+host-suffix, skype.com, Ⓜ️ 微软服务
+host-suffix, lync.com, Ⓜ️ 微软服务
+host-suffix, microsoftteams.com, Ⓜ️ 微软服务
+host-suffix, windows.com, Ⓜ️ 微软服务
+host-suffix, windows.net, Ⓜ️ 微软服务
+ip-cidr, 52.112.0.0/14, 🎯 全球直连
+ip-cidr, 52.122.0.0/15, 🎯 全球直连
+ip6-cidr, 2603:1063::/38, 🎯 全球直连
 geoip, cn, 🎯 全球直连
 final, 🐟 漏网之鱼
 

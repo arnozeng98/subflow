@@ -21,7 +21,7 @@ anytls "東京" = anytls, 203.0.113.10, 8443, password=anytls-test, skip-cert-ve
 ♻️ 自动选择 = url-test, osaka, cdn, fast, trojan, anytls "東京", url = http://www.gstatic.com/generate_204, interval = 300, tolerance = 50
 📲 电报信息 = select, 🚀 节点选择, DIRECT, osaka, cdn, fast, trojan, anytls "東京"
 🍎 苹果服务 = select, DIRECT, 🚀 节点选择
-Ⓜ️ 微软服务 = select, DIRECT, 🚀 节点选择
+Ⓜ️ 微软服务 = select, 🚀 节点选择, DIRECT
 🛑 全球拦截 = select, REJECT, DIRECT
 🎯 全球直连 = select, DIRECT, 🚀 节点选择
 🐟 漏网之鱼 = select, 🚀 节点选择, DIRECT
@@ -29,6 +29,39 @@ anytls "東京" = anytls, 203.0.113.10, 8443, password=anytls-test, skip-cert-ve
 [Rule]
 RULE-SET,https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising.list,🛑 全球拦截
 RULE-SET,https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Apple/Apple.list,🍎 苹果服务
+DOMAIN-SUFFIX,windowsupdate.com,🎯 全球直连
+DOMAIN-SUFFIX,update.microsoft.com,🎯 全球直连
+DOMAIN-SUFFIX,delivery.mp.microsoft.com,🎯 全球直连
+DOMAIN-SUFFIX,download.microsoft.com,🎯 全球直连
+DOMAIN-SUFFIX,officecdn.microsoft.com,🎯 全球直连
+DOMAIN-SUFFIX,officecdn-microsoft-com.akamaized.net,🎯 全球直连
+DOMAIN-SUFFIX,c2r.ts.cdn.office.net,🎯 全球直连
+DOMAIN-SUFFIX,download.visualstudio.microsoft.com,🎯 全球直连
+DOMAIN-SUFFIX,microsoft.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,microsoftonline.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,microsoftonline-p.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,msftauth.net,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,msauth.net,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,msftauthimages.net,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,msauthimages.net,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,live.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,live.net,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,office.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,office.net,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,office365.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,outlook.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,sharepoint.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,onedrive.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,1drv.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,1drv.ms,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,skype.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,lync.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,microsoftteams.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,windows.com,Ⓜ️ 微软服务
+DOMAIN-SUFFIX,windows.net,Ⓜ️ 微软服务
+IP-CIDR,52.112.0.0/14,🎯 全球直连,no-resolve
+IP-CIDR,52.122.0.0/15,🎯 全球直连,no-resolve
+IP-CIDR6,2603:1063::/38,🎯 全球直连,no-resolve
 RULE-SET,https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Microsoft/Microsoft.list,Ⓜ️ 微软服务
 RULE-SET,https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Telegram/Telegram.list,📲 电报信息
 RULE-SET,https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Google/Google.list,🚀 节点选择
