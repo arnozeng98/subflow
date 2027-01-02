@@ -151,6 +151,18 @@ test("central HTTP and real D1 transactions: enrollment, shared quota, retries, 
 		assert.ok(!String(outbound.tag).includes(String(outbound.server)), "node labels must not contain their IP address");
 		assert.ok(!String(outbound.tag).includes(String(a.id)), "unique hostnames do not need server IDs");
 	}
+	const [canada, us] = String(a.id) < String(b.id) ? [a, b] : [b, a];
+	await admin("servers/" + canada.id, "PUT", { name: "ca-epyc-genoa", enabled: true });
+	await admin("servers/" + us.id, "PUT", { name: "us-lax-dc2-ao", enabled: true });
+	const second = await request("/agent/sync", "POST", { ...next, reports: [], payloads: { alice: raw } }, agentHeaders(b.id, bToken));
+	assert.equal(second.status, 200, await second.text());
+	const combined = await request(`${user.subscription_path}?format=singbox`);
+	const config: unknown = await combined.json();
+	assert.ok(isRecord(config) && Array.isArray(config.outbounds));
+	const tags = config.outbounds.filter(isRecord).filter(o => typeof o.server === "string").map(o => String(o.tag));
+	assert.equal(tags.length, namedNodes.length * 2);
+	assert.ok(tags.slice(0, namedNodes.length).every(tag => tag.startsWith("🇺🇸 us-lax-dc2-ao")));
+	assert.ok(tags.slice(namedNodes.length).every(tag => tag.startsWith("🇨🇦 ca-epyc-genoa")));
 	assert.equal((await request("/alice")).status, 404);
 	const oldPath = String(user.subscription_path);
 	const rotated = await admin("users/alice/token", "POST", {});

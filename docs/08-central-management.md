@@ -224,13 +224,27 @@ credential separately when retiring a node; uninstall preserves user data.
 
 ## Subscriptions and readiness
 
+The optional `arnozeng.com` entry Worker serves the console at `/subflow`
+and subscriptions at `/subflow/<same 64-character token>`. The Pages
+`/manage` and `/s/<token>` URLs remain valid. Both addresses use the same
+permissions and revocation state. Never rotate a token just to switch domains.
+After deploying central, deploy the entry separately with
+`npx wrangler deploy --config cloudflare/wrangler.entry.json`. In the
+Cloudflare dashboard bind `https://arnozeng.com/subflow` and
+`https://arnozeng.com/subflow/*` as **Routes** to `subflow-entry`, not as a
+custom domain. Keep the existing proxied GitHub Pages DNS record. Do not
+cache these paths, log subscription URLs, or run a root service worker that
+intercepts them. Until both routes are active, use Pages only.
+
 Successful responses advertise **阿诺订阅** via UTF-8 `Content-Disposition`
 and Base64 `Profile-Title`, independently of traffic availability. Clients may
 retain an existing local name: edit the profile name in Clash Verge or the
 subscription Remarks in Shadowrocket. No token rotation is needed.
 
-Set each server's display name to its country flag and hostname to label nodes
-without an IP address. A server with one node uses this name directly; multiple
+Central subscriptions prefix `us-` and `ca-` hostnames with 🇺🇸 and 🇨🇦.
+Already flagged names are preserved. US nodes appear first, with server ID
+order preserved within each group. This does not change system hostnames.
+A server with one node uses this display name directly; multiple
 nodes append their protocol and index. Duplicate server names also include the
 server identity to keep client node names unique. Renaming does not rotate links.
 

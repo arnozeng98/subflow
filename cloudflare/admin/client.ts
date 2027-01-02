@@ -68,8 +68,9 @@ function notify(value: string, error = false) {
 	item.addEventListener("hidden.bs.toast", () => { toast.dispose(); item.remove(); });
 	void toast.show();
 }
+const mount = location.pathname.replace(/\/$/, "") === "/subflow" ? "/subflow" : "";
 async function api<T>(path: string, method = "GET", value?: unknown): Promise<T> {
-	const response = await fetch(`/admin/${path}`, {
+	const response = await fetch(`${mount}/admin/${path}`, {
 		method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
 		...(value === undefined ? {} : { body: JSON.stringify(value) }),
 		cache: "no-store", redirect: "error",
@@ -129,8 +130,9 @@ function ask(title: string, description: string): Promise<boolean> {
 		void confirmation.show();
 	});
 }
-const profile = new URL("/profiles/shadowrocket.conf", location.origin).href;
+const profile = new URL(`${mount}/profiles/shadowrocket.conf`, location.origin).href;
 ui("sr-profile-url").textContent = profile;
+ui("sr-remarks").textContent = PROFILE_TITLE;
 function formatLink(format: string) {
 	const url = new URL(secret.value);
 	if (format) url.searchParams.set("format", format);
@@ -142,7 +144,7 @@ for (const item of document.querySelectorAll<HTMLButtonElement>("[data-sub-forma
 	item.onclick = () => formatLink(item.dataset.subFormat!);
 }
 function reveal(value: string, subscription = false) {
-	secret.value = value;
+	secret.value = subscription && mount ? value.replace(`${location.origin}/s/`, `${location.origin}${mount}/`) : value;
 	ui("subscription-formats").hidden = ui("shadowrocket-profile-box").hidden = !subscription;
 	ui("secret-kind-label").textContent = subscription ? `${PROFILE_TITLE} · 订阅链接` : "一次性注册凭证 · 1 小时内有效";
 	if (subscription) formatLink("");

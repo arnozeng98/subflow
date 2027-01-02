@@ -10,6 +10,12 @@ import { vendorSummary } from "./bandwagon.js";
 import { HTTPError } from "./types.js";
 import type { CentralEnv, ServerRow, UserRow } from "./types.js";
 
+function subscriptionName(name: string): string {
+	if (/^us-/i.test(name)) return `🇺🇸 ${name}`;
+	if (/^ca-/i.test(name)) return `🇨🇦 ${name}`;
+	return name;
+}
+
 export async function subscription(request: Request, env: CentralEnv, token: string, now: number): Promise<Response> {
 	if (!/^[a-f0-9]{64}$/.test(token)) throw new HTTPError(404, "not found");
 	const user = await env.DB.prepare("SELECT * FROM users WHERE token_hash=?").bind(await hash(token)).first<UserRow>();
@@ -21,14 +27,16 @@ export async function subscription(request: Request, env: CentralEnv, token: str
 			AND json_array_length(a.nodes)>0 ORDER BY s.id`).bind(user.username, now - 300)
 		.all<{ payload: string; name: string; id: string; nodes: string }>();
 	const nodes: Node[] = [];
-	for (const row of rows.results) {
+	const servers = rows.results.map(row => ({ ...row, name: subscriptionName(row.name) }));
+	servers.sort((a, b) => Number(b.name.startsWith("🇺🇸")) - Number(a.name.startsWith("🇺🇸")));
+	for (const row of servers) {
 		const payload: unknown = JSON.parse(row.payload);
 		if (!isRawPayload(payload)) throw new Error("corrupt stored subscription");
 		const allowed: unknown = JSON.parse(row.nodes);
 		if (!Array.isArray(allowed) || !allowed.every(n => typeof n === "string")) throw new Error("corrupt stored permission");
 		payload.inbounds = payload.inbounds.filter(inbound => allowed.includes("*") || (inbound.tag !== undefined && allowed.includes(inbound.tag)));
 		const serverNodes = buildNodes(payload);
-		const serverName = rows.results.filter(server => server.name === row.name).length > 1
+		const serverName = servers.filter(server => server.name === row.name).length > 1
 			? `${row.name} [${row.id}]` : row.name;
 		for (const [index, node] of serverNodes.entries()) {
 			const name = serverNodes.length === 1 ? serverName : `${serverName} / ${node.protocol} #${index + 1}`;

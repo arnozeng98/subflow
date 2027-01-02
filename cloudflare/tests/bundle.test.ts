@@ -5,6 +5,7 @@ import { fileURLToPath, URL } from "node:url";
 import { join } from "node:path";
 import { readFile } from "node:fs/promises";
 import worker from "../worker.js";
+import entry from "../subflow-entry.js";
 import type { WorkerEnv } from "../worker.js";
 import {
 	MICROSOFT_DIRECT_SUFFIXES,
@@ -88,6 +89,42 @@ test("central Pages routing forwards agents and subscriptions, disables username
 		assert.match(ui.headers.get("content-security-policy") || "", /img-src data:/);
 		assert.equal(await ui.text(), "<html>test UI</html>");
 	}
+});
+
+test("subflow mount uses Pages only for public assets and preserves private request paths and origin", async t => {
+	const origin = "https://arnozeng.com";
+	const html = await readFile(new URL("../admin/index.html", import.meta.url), "utf8");
+	const assets = t.mock.method(globalThis, "fetch", async (url: string) => {
+		assert.equal(url, "https://subflow-arnozeng98.pages.dev/manage");
+		return new Response(html, { headers: { "content-security-policy": "frame-ancestors 'none'" } });
+	});
+	const calls: Request[] = [];
+	const CENTRAL: Pick<Fetcher, "fetch"> = { fetch: async input => {
+		assert.ok(input instanceof Request);
+		calls.push(input);
+		return new Response("ok");
+	} };
+	const get = (path: string) => entry.fetch(new Request(origin + path), { CENTRAL });
+	const home = await get("/subflow");
+	assert.equal(home.headers.get("content-security-policy"), "frame-ancestors 'none'");
+	const body = await home.text();
+	assert.match(body, /src="\/subflow\/admin\.js"/);
+	assert.match(body, /href="\/subflow\/admin\.css"/);
+	const token = "e".repeat(64);
+	await get(`/subflow/${token}?format=shadowrocket`);
+	await entry.fetch(new Request(`${origin}/subflow/admin/users`, {
+		method: "POST", headers: { origin, authorization: "Bearer test" }, body: "{}",
+	}), { CENTRAL });
+	assert.equal(calls[0]?.url, `${origin}/s/${token}?format=shadowrocket`);
+	assert.equal(calls[1]?.url, `${origin}/admin/users`);
+	assert.equal(calls[1]?.headers.get("origin"), origin);
+	assert.equal(calls[1]?.headers.get("authorization"), "Bearer test");
+	assert.equal(await calls[1]?.text(), "{}");
+	for (const path of ["/", "/subflow/agent/sync", "/subflow/bad", `/subflow/${token}/extra`]) {
+		assert.equal((await get(path)).status, 404);
+	}
+	assert.equal(calls.length, 2);
+	assert.equal(assets.mock.callCount(), 1);
 });
 
 test("Shadowrocket remote profile is public in both modes without forwarding or embedding subscription credentials", async () => {
